@@ -13,7 +13,17 @@ A dashboard hosted on GitHub Pages that checks **every equity listed on NSE** (E
 | Debt / Equity < 0.5 | |
 | ROE ≥ 15% | |
 
-**2. Technicals (15 years of data)**: 9 candlestick patterns, 5 price-action setups and 4 chart patterns. Every pattern is backtested on that stock's own 15-year history. A stock gets a BUY / STRONG BUY label only when its pattern has actually worked before.
+**2. Technicals (15 years of data)**: 31 patterns.
+
+| Type | Patterns |
+|---|---|
+| Chart patterns (14) | Inverse Head & Shoulders, Cup & Handle, Rounding Bottom, Double Bottom, Triple Bottom, Ascending Triangle, Symmetrical Triangle, Falling Wedge, Bull Flag, VCP (volatility contraction), Rectangle breakout, Trendline breakout, Golden Cross, RSI bullish divergence |
+| Price action (5) | 52-week high breakout, 20-day breakout on volume, pullback to 21-EMA, support bounce, inside-bar breakout |
+| Candlesticks (12) | Hammer, Inverted Hammer, Bullish Engulfing, Piercing Line, Morning Star, Three White Soldiers, Bullish Harami, Three Inside Up, Dragonfly Doji, Tweezer Bottom, Bullish Marubozu, Bullish Kicker |
+
+Swing highs/lows are only used once confirmed, and every chart pattern fires on the first close that breaks out, so the backtest never looks into the future. Every pattern is backtested on that stock's own 15-year history. A stock gets a BUY / STRONG BUY label only when its pattern has actually worked before.
+
+**3. Company page** (click any stock): auto-generated pros & cons, key numbers (P/E, PEG, P/B, ROE, ROCE, D/E, margins, dividend yield, promoter/institution holding, analyst target), business description, profit & sales for 3 months / 6 months / 1 year / 2 years / 3 years / all available years with growth, quarterly and yearly charts, price returns from 1 week to 15 years, live candlestick chart with pattern markers, and the 15-year backtest. Stocks can be filtered by sector and industry, with a sector heatmap on top.
 
 **⭐ Multibagger pick** = passes every required fundamental rule **and** has a technical BUY/STRONG BUY. The dashboard shows this list by default. You can also filter by market cap (small/mid/large, or the ₹500–20,000 Cr "multibagger zone"), liquidity, pattern type and 200-SMA.
 

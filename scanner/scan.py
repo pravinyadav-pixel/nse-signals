@@ -57,6 +57,9 @@ PATTERNS = {
     "bull_harami": ("Bullish Harami", "Candlestick", "Small green body inside a large red body"),
     "dragonfly": ("Dragonfly Doji", "Candlestick", "Open = close near the high with a long lower wick"),
     "tweezer_bottom": ("Tweezer Bottom", "Candlestick", "Two candles with matching lows, red then green"),
+    "marubozu": ("Bullish Marubozu", "Candlestick", "Big green candle with almost no wicks after a decline"),
+    "three_inside_up": ("Three Inside Up", "Candlestick", "Bullish harami confirmed by a close above the first candle"),
+    "kicker": ("Bullish Kicker", "Candlestick", "Red candle followed by a gap-up green candle opening above it"),
     "breakout_52w": ("52-Week High Breakout", "Price Action", "Close above the 52-week high on 1.5x volume"),
     "breakout_20d": ("20-Day Breakout", "Price Action", "Close above the 20-day high on 1.5x volume, above 50-SMA"),
     "ema_pullback": ("Pullback to 21-EMA", "Price Action", "Uptrend stock dips to the 21-EMA and closes green above it"),
@@ -66,6 +69,16 @@ PATTERNS = {
     "double_bottom": ("Double Bottom", "Chart Pattern", "Two similar swing lows, close breaks the neckline"),
     "asc_triangle": ("Ascending Triangle", "Chart Pattern", "Flat swing highs + rising swing lows, close breaks resistance"),
     "rsi_divergence": ("RSI Bullish Divergence", "Chart Pattern", "Price makes a lower low, RSI makes a higher low"),
+    "inv_hs": ("Inverse Head & Shoulders", "Chart Pattern", "Three lows with the middle one deepest; close breaks the neckline"),
+    "cup_handle": ("Cup & Handle", "Chart Pattern", "U-shaped 12-45% base, shallow handle, close breaks the handle high"),
+    "rounding_bottom": ("Rounding Bottom", "Chart Pattern", "Gradual U-shaped base, close back above the left rim"),
+    "triple_bottom": ("Triple Bottom", "Chart Pattern", "Three lows at the same level, close breaks the neckline"),
+    "bull_flag": ("Bull Flag", "Chart Pattern", "15%+ rally (pole), tight pullback (flag), breakout on volume"),
+    "falling_wedge": ("Falling Wedge", "Chart Pattern", "Converging falling highs and lows, close breaks the upper line"),
+    "sym_triangle": ("Symmetrical Triangle", "Chart Pattern", "Lower highs + higher lows, close breaks the upper line"),
+    "trendline_break": ("Trendline Breakout", "Chart Pattern", "Three falling swing highs on one line, close breaks above it"),
+    "range_breakout": ("Rectangle Breakout", "Chart Pattern", "40-day range within 12%, close above it on 1.5x volume"),
+    "vcp": ("VCP (Volatility Contraction)", "Chart Pattern", "Three ever-shallower pullbacks in an uptrend, breakout on volume"),
 }
 
 
@@ -264,6 +277,12 @@ def candle_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
                         & (o > c1) & (c < o1) & (body < 0.6 * body1))
     p["dragonfly"] = down & (body <= 0.1 * rng) & (upper <= 0.1 * rng) & (lower >= 0.6 * rng)
     p["tweezer_bottom"] = down & red1 & green & ((l - l1).abs() <= 0.002 * c)
+    avg_body = body.rolling(20).mean().shift(1)
+    p["marubozu"] = down & green & (body >= 0.9 * rng) & (body > 1.5 * avg_body)
+    # yesterday a bullish harami inside a big red candle from two days ago
+    harami1 = red2 & (body2 > 0.5 * rng.shift(2)) & (c1 > o1) & (o1 > c2) & (c1 < o2) & (body1 < 0.6 * body2)
+    p["three_inside_up"] = (down.shift(1).fillna(False).astype(bool)) & harami1 & green & (c > o2)
+    p["kicker"] = red1 & (body1 > 0.5 * rng1) & green & (o > o1) & (body > 0.5 * rng) & (c1 < df["SMA20"].shift(1))
     return p
 
 
@@ -296,59 +315,178 @@ def confirmed_pivots(series: np.ndarray, k: int, kind: str) -> list[tuple[int, i
     return out
 
 
+def _line(i1: int, v1: float, i2: int, v2: float, t: int) -> float:
+    return v1 + (v2 - v1) * (t - i1) / (i2 - i1)
+
+
 def chart_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
+    """Swing-based chart patterns. Pivots are used only once confirmed (PIVOT_K bars later),
+    and every pattern fires on the first close that breaks out, so nothing peeks ahead."""
     n = len(df)
-    h, l, c, o = (df[x].to_numpy() for x in ("High", "Low", "Close", "Open"))
+    h, l, c, o, v = (df[x].to_numpy() for x in ("High", "Low", "Close", "Open", "Volume"))
     rsi = df["RSI"].to_numpy()
+    s50, s200 = df["SMA50"].to_numpy(), df["SMA200"].to_numpy()
+    vol20 = df["VOL20"].to_numpy()
     lows = confirmed_pivots(l, PIVOT_K, "low")
     highs = confirmed_pivots(h, PIVOT_K, "high")
+    # cheap gate: every breakout pattern needs a close above the last 5 bars' highs
+    hi5 = pd.Series(h).rolling(5).max().shift(1).to_numpy()
 
-    dbl = np.zeros(n, bool)
-    tri = np.zeros(n, bool)
-    div = np.zeros(n, bool)
+    keys = ["double_bottom", "asc_triangle", "rsi_divergence", "inv_hs", "cup_handle", "rounding_bottom",
+            "triple_bottom", "bull_flag", "falling_wedge", "sym_triangle", "trendline_break", "vcp"]
+    out = {k: np.zeros(n, bool) for k in keys}
 
     li = hi = 0
-    known_lows: list[int] = []
-    known_highs: list[int] = []
+    KL: list[int] = []   # confirmed pivot-low indices
+    KH: list[int] = []   # confirmed pivot-high indices
     for t in range(1, n):
         while li < len(lows) and lows[li][1] <= t:
-            known_lows.append(lows[li][0]); li += 1
+            KL.append(lows[li][0]); li += 1
         while hi < len(highs) and highs[hi][1] <= t:
-            known_highs.append(highs[hi][0]); hi += 1
+            KH.append(highs[hi][0]); hi += 1
 
-        if len(known_lows) >= 2:
-            a, b = known_lows[-2], known_lows[-1]
-            # Double bottom: two lows within 3%, 10-120 bars apart, neckline break
-            if 10 <= b - a <= 120 and t - b <= 40:
-                L1, L2 = l[a], l[b]
-                if abs(L2 - L1) / L1 <= 0.03:
-                    neck = h[a:b + 1].max()
-                    if neck >= 1.05 * min(L1, L2) and c[t] > neck >= c[t - 1]:
-                        dbl[t] = True
-            # RSI divergence, signalled on the bar that confirms the second low
+        # ---- RSI divergence: on the bar that confirms the second low
+        if len(KL) >= 2:
+            a, b = KL[-2], KL[-1]
             if t == b + PIVOT_K and 5 <= b - a <= 60 and l[b] < l[a] \
                     and not np.isnan(rsi[a]) and rsi[a] < 40 and rsi[b] > rsi[a] + 2 and c[t] > o[t]:
-                div[t] = True
+                out["rsi_divergence"][t] = True
 
-        # Ascending triangle: last 2+ swing highs within 2%, rising lows, break
-        if len(known_highs) >= 2 and len(known_lows) >= 2:
-            hs = [x for x in known_highs[-3:] if t - x <= 120]
-            ls = [x for x in known_lows[-3:] if t - x <= 120]
-            if len(hs) >= 2 and len(ls) >= 2:
-                res = max(h[x] for x in hs)
-                flat = (res - min(h[x] for x in hs)) / res <= 0.02
-                rising = all(l[ls[i + 1]] > l[ls[i]] * 1.01 for i in range(len(ls) - 1))
-                if flat and rising and c[t] > res >= c[t - 1]:
-                    tri[t] = True
+        if not (c[t] > hi5[t]):      # no breakout today -> skip the rest
+            continue
+        cross = lambda level, level_prev=None: c[t] > level and c[t - 1] <= (level if level_prev is None else level_prev)
+
+        # ---- Double bottom
+        if len(KL) >= 2:
+            a, b = KL[-2], KL[-1]
+            if 10 <= b - a <= 120 and t - b <= 40 and abs(l[b] - l[a]) / l[a] <= 0.03:
+                neck = h[a:b + 1].max()
+                if neck >= 1.05 * min(l[a], l[b]) and cross(neck):
+                    out["double_bottom"][t] = True
+
+        # ---- Triple bottom: three lows within 4%, neckline = highest high between them
+        if len(KL) >= 3:
+            a, b, d = KL[-3], KL[-2], KL[-1]
+            lv = [l[a], l[b], l[d]]
+            if 20 <= d - a <= 250 and t - d <= 40 and (max(lv) - min(lv)) / min(lv) <= 0.04 and min(b - a, d - b) >= 5:
+                neck = h[a:d + 1].max()
+                if neck >= 1.06 * min(lv) and cross(neck):
+                    out["triple_bottom"][t] = True
+
+        # ---- Inverse head & shoulders: L-shoulder, lower head, R-shoulder; break of the neckline
+        if len(KL) >= 3:
+            a, b, d = KL[-3], KL[-2], KL[-1]
+            ls_, hd, rs = l[a], l[b], l[d]
+            if (5 <= b - a <= 80 and 5 <= d - b <= 80 and t - d <= 30 and hd < 0.97 * min(ls_, rs)
+                    and abs(ls_ - rs) / min(ls_, rs) <= 0.06):
+                p1 = a + int(np.argmax(h[a:b + 1])); p2 = b + int(np.argmax(h[b:d + 1]))
+                if p2 > p1:
+                    neck_t, neck_p = _line(p1, h[p1], p2, h[p2], t), _line(p1, h[p1], p2, h[p2], t - 1)
+                    if cross(neck_t, neck_p) and neck_t > 1.04 * hd:
+                        out["inv_hs"][t] = True
+
+        # ---- Ascending triangle: flat highs + rising lows
+        hs3 = [x for x in KH[-3:] if t - x <= 120]
+        ls3 = [x for x in KL[-3:] if t - x <= 120]
+        if len(hs3) >= 2 and len(ls3) >= 2:
+            res = max(h[x] for x in hs3)
+            flat = (res - min(h[x] for x in hs3)) / res <= 0.02
+            rising = all(l[ls3[i + 1]] > l[ls3[i]] * 1.01 for i in range(len(ls3) - 1))
+            if flat and rising and cross(res):
+                out["asc_triangle"][t] = True
+
+        # ---- Wedge / symmetrical triangle / trendline (lines through the last two swing highs & lows)
+        if len(KH) >= 2 and len(KL) >= 2:
+            h1, h2, l1, l2 = KH[-2], KH[-1], KL[-2], KL[-1]
+            if t - min(h1, l1) <= 150 and h2 - h1 >= 5 and l2 - l1 >= 5:
+                up_t, up_p = _line(h1, h[h1], h2, h[h2], t), _line(h1, h[h1], h2, h[h2], t - 1)
+                sh = (h[h2] - h[h1]) / h[h1] / (h2 - h1)       # % slope per bar
+                sl = (l[l2] - l[l1]) / l[l1] / (l2 - l1)
+                if cross(up_t, up_p) and t - h2 <= 40:
+                    if sh < 0 and sl < 0 and sh < sl * 1.2:
+                        out["falling_wedge"][t] = True            # both falling, highs falling faster
+                    elif sh < -0.0005 and sl > 0.0005:
+                        out["sym_triangle"][t] = True             # lower highs + higher lows
+            # descending trendline across 3 swing highs (each lower), broken upward
+            if len(KH) >= 3:
+                a, b, d = KH[-3], KH[-2], KH[-1]
+                if h[a] > h[b] > h[d] and h[a] > 1.08 * h[d] and 30 <= d - a <= 250 and t - d <= 40:
+                    lt, lp = _line(a, h[a], d, h[d], t), _line(a, h[a], d, h[d], t - 1)
+                    mid_ok = h[b] <= _line(a, h[a], d, h[d], b) * 1.02
+                    if mid_ok and cross(lt, lp):
+                        out["trendline_break"][t] = True
+
+        # ---- Cup & handle and rounding bottom (cup without handle)
+        if KH:
+            for i1 in reversed(KH[-8:]):
+                if t - i1 > 260:
+                    break
+                if t - i1 < 35:
+                    continue
+                rim = h[i1]
+                seg = l[i1:t]
+                bi = i1 + int(np.argmin(seg)); bottom = l[bi]
+                depth = (rim - bottom) / rim
+                if not (0.12 <= depth <= 0.45):
+                    continue
+                # U-shape: bottom in the middle 60% of the cup, not a V
+                # prior uptrend: left rim at least 25% above the low of the 120 bars before it
+                if i1 < 120 or rim < 1.25 * l[i1 - 120:i1].min():
+                    continue
+                later_rims = [x for x in KH[-6:] if bi < x < t and 0.95 * rim <= h[x] <= 1.05 * rim]
+                if later_rims:   # cup + handle: right rim, then a shallow pullback, then break the handle high
+                    i2 = later_rims[-1]
+                    cup_len = i2 - i1
+                    if 30 <= cup_len <= 250 and 0.2 <= (bi - i1) / cup_len <= 0.8 and 5 <= t - i2 <= 30:
+                        handle_low = l[i2:t].min()
+                        handle_high = h[i2:t].max()
+                        if handle_low >= bottom + (h[i2] - bottom) * 2 / 3 and handle_low >= h[i2] * 0.88 \
+                                and v[t] > vol20[t] \
+                                and cross(handle_high, h[i2:t - 1].max() if t - 1 > i2 else handle_high):
+                            out["cup_handle"][t] = True
+                            break
+                else:            # rounding bottom: first close back above the left rim
+                    cup_len = t - i1
+                    if 40 <= cup_len <= 250 and 0.25 <= (bi - i1) / cup_len <= 0.75 and cross(rim) and v[t] > vol20[t]:
+                        # gradual: no single bar makes up more than a third of the recovery
+                        if np.max(np.diff(c[bi:t + 1])) < (rim - bottom) / 3:
+                            out["rounding_bottom"][t] = True
+                            break
+
+        # ---- Bull flag: >=15% pole in <=15 bars to a swing high, tight pullback, breakout
+        if KH:
+            i = KH[-1]
+            if 4 <= t - i <= 20 and i >= 15:
+                pole_low = l[i - 15:i].min()
+                pole = h[i] - pole_low
+                if pole / pole_low >= 0.15:
+                    pull_low = l[i:t].min()
+                    flag_hi = h[i:t].max()
+                    if pull_low >= h[i] - 0.5 * pole and cross(flag_hi, h[i:t - 1].max() if t - 1 > i else flag_hi) \
+                            and v[t] > vol20[t]:
+                        out["bull_flag"][t] = True
+
+        # ---- VCP: 3 successive pullbacks, each shallower, last < 10%, in an uptrend; break of last high
+        if len(KH) >= 3 and not np.isnan(s200[t]) and c[t] > s50[t] > s200[t]:
+            hs = KH[-3:]
+            if t - hs[0] <= 130 and t - hs[-1] <= 25:
+                depths = []
+                for j, x in enumerate(hs):
+                    end = hs[j + 1] if j + 1 < len(hs) else t
+                    if end - x < 2:
+                        depths = []; break
+                    depths.append((h[x] - l[x:end].min()) / h[x])
+                if len(depths) == 3 and depths[0] > depths[1] > depths[2] and depths[2] <= 0.10 and depths[0] <= 0.35 \
+                        and cross(h[hs[-1]]) and v[t] > 1.2 * vol20[t]:
+                    out["vcp"][t] = True
 
     idx = df.index
-    s50, s200 = df["SMA50"], df["SMA200"]
-    return {
-        "golden_cross": (s50 > s200) & (s50.shift(1) <= s200.shift(1)),
-        "double_bottom": pd.Series(dbl, idx),
-        "asc_triangle": pd.Series(tri, idx),
-        "rsi_divergence": pd.Series(div, idx),
-    }
+    res = {k: pd.Series(a, idx) for k, a in out.items()}
+    res["golden_cross"] = (df["SMA50"] > df["SMA200"]) & (df["SMA50"].shift(1) <= df["SMA200"].shift(1))
+    # Rectangle / range breakout: 40-day range within 12%, close above it on 1.5x volume
+    hh, ll = df["High"].rolling(40).max().shift(1), df["Low"].rolling(40).min().shift(1)
+    res["range_breakout"] = ((hh - ll) / ll <= 0.12) & (df["Close"] > hh) & (df["Volume"] > 1.5 * df["VOL20"])
+    return res
 
 
 def detect_all(df: pd.DataFrame) -> dict[str, pd.Series]:
@@ -454,10 +592,23 @@ def analyse_stock(t: str, df: pd.DataFrame, recompute: bool, cached: dict | None
         for d in s.iloc[-CHART_BARS:][lambda x: x].index:
             markers.append({"t": d.strftime("%Y-%m-%d"), "k": k, "name": PATTERNS[k][0]})
     turnover = float((work["Close"] * work["Volume"]).iloc[-20:].mean() / 1e7)
+    closes = df["Close"]
+    ret = {}
+    for key, bars in (("1w", 5), ("1m", 21), ("3m", 63), ("6m", 126), ("1y", 252), ("2y", 504),
+                      ("3y", 756), ("5y", 1260), ("10y", 2520)):
+        if len(closes) > bars:
+            ret[key] = r((closes.iloc[-1] / closes.iloc[-1 - bars] - 1) * 100, 1)
+    yrs_all = (df.index[-1] - df.index[0]).days / 365.25
+    ret["all"] = r((closes.iloc[-1] / closes.iloc[0] - 1) * 100, 1)
+    ret["all_cagr"] = r(((closes.iloc[-1] / closes.iloc[0]) ** (1 / yrs_all) - 1) * 100, 1) if yrs_all >= 1 else None
+    ret["all_since"] = df.index[0].strftime("%b %Y")
+    yr = df.iloc[-252:]
+    hi52, lo52 = float(yr["High"].max()), float(yr["Low"].min())
     light = {
         "last": {c: float(last[c]) for c in ("Close", "SMA50", "SMA200", "RSI", "ATR", "Volume", "VOL20")},
         "prev_close": float(prev["Close"]), "date": work.index[-1].date(), "fired": fired,
         "years": round((df.index[-1] - df.index[0]).days / 365.25, 1), "turnover": turnover,
+        "ret": ret, "hi52": hi52, "lo52": lo52,
         "chart": {
             "candles": [[d.strftime("%Y-%m-%d"), r(o), r(h), r(l), r(c), int(v)]
                         for d, o, h, l, c, v in zip(tail.index, tail.Open, tail.High, tail.Low,
@@ -568,16 +719,26 @@ def main() -> None:
                       else "Sideways"),
             "score": score, "label": label, "active": active,
             "stop": r(last["Close"] - STOP_ATR * last["ATR"]), "target": r(last["Close"] + TARGET_ATR * last["ATR"]),
-            "years": light["years"],
+            "years": light["years"], "ret": light["ret"],
+            "hi52": r(light["hi52"]), "lo52": r(light["lo52"]),
+            "off_hi": r((last["Close"] / light["hi52"] - 1) * 100, 1),
         })
         fd = fund.get(t)
+        prof = (fd or {}).get("profile") or {}
+        stocks_out[-1]["sector"] = prof.get("sector") or None
+        stocks_out[-1]["industry"] = prof.get("industry") or None
         if fd and "checks" in fd:
             stocks_out[-1]["fund"] = {k: fd.get(k) for k in (
                 "sales_yoy", "profit_yoy", "sales_qoq", "profit_qoq", "de", "roe", "roce", "ocf", "pe",
                 "peg", "mcap_cr", "sales_cr", "profit_cr", "quarter", "basis", "turnaround",
                 "checks", "pass", "score", "complete", "fetched")}
         stocks_out[-1]["pick"] = bool(fd and fd.get("pass") and label in ("BUY", "STRONG BUY"))
-        chart = {"symbol": sym, "provisional": provisional, **light["chart"],
+        company = None
+        if fd and "checks" in fd:
+            company = {k: fd.get(k) for k in ("profile", "q_series", "a_series", "profit_w", "sales_w",
+                                               "margin", "margin_prev", "pe", "peg", "roce", "ocf", "fetched")}
+        chart = {"symbol": sym, "name": universe.get(t, sym), "provisional": provisional, **light["chart"],
+                 "company": company,
                  "stats": [{"key": k, "name": PATTERNS[k][0], "category": PATTERNS[k][1],
                             **stats.get(k, {"n": 0, "win": None, "avgR": None})} for k in PATTERNS]}
         with open(os.path.join(CHART_DIR, f"{sym}.json"), "w") as f:
