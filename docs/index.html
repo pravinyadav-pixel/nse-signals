@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NSE Multibagger + Buy-Signal Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1c232c;--line:#2a313b;--text:#e6edf3;--muted:#8b949e;
+  --up:#26a269;--up-soft:#173d2b;--down:#e5534b;--down-soft:#3d1d1c;--amber:#d4a72c;--amber-soft:#3a2f12;
+  --accent:#58a6ff;--strong:#3fb950;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+header{padding:18px 24px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:.2px}
+.sub{color:var(--muted);font-size:12.5px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.pill .dot{width:8px;height:8px;border-radius:50%}
+.pill.open .dot{background:var(--up);box-shadow:0 0 0 3px #26a26933;animation:pulse 1.6s infinite}
+.pill.closed .dot,.pill.pre-open .dot{background:var(--muted)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px #26a26900}}
+main{padding:16px 24px 40px;max-width:1500px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.kpi .k{color:var(--muted);font-size:12px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tab{background:none;border:0;color:var(--muted);padding:9px 14px;font:inherit;font-weight:600;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--text);border-color:var(--accent)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+select,input[type=search]{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit}
+label.chk{color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.wrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px;position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none}
+th.num,td.num{text-align:right}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel2)}
+tbody tr.sel{background:#1f2a37}
+.up{color:var(--up)}.down{color:var(--down)}.muted{color:var(--muted)}
+.badge{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:700;letter-spacing:.3px}
+.b-STRONG{background:var(--up-soft);color:#56d364;border:1px solid #2ea04366}
+.b-BUY{background:#132d21;color:#7ee2a0;border:1px solid #26a26944}
+.b-WATCH{background:var(--amber-soft);color:#e3b341;border:1px solid #d4a72c44}
+.b-NONE{color:var(--muted);border:1px solid var(--line)}
+.prov{font-size:10.5px;color:#e3b341;margin-left:6px}
+.chip{display:inline-block;padding:1px 7px;margin:1px 3px 1px 0;border-radius:5px;background:var(--panel2);border:1px solid var(--line);font-size:12px}
+.chip i{font-style:normal;color:var(--muted);font-size:10.5px;margin-left:4px}
+.bar{display:inline-block;width:70px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-right:8px;overflow:hidden}
+.bar b{display:block;height:100%;border-radius:3px}
+#detail{margin-top:16px;display:none}
+.dhead{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:baseline;margin:6px 0 10px}
+.dhead h2{margin:0;font-size:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,2fr) minmax(380px,1fr);gap:14px}
+#stbl th,#stbl td{padding:7px 8px}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:600}
+#chart{height:460px;position:relative}
+#legend{position:absolute;left:10px;top:6px;z-index:5;font-size:12px;color:var(--muted);pointer-events:none}
+#legend b{color:var(--text);font-weight:600}
+.lv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-variant-numeric:tabular-nums}
+.note{color:var(--muted);font-size:12px;margin-top:10px}
+.warn{background:#2a2210;border:1px solid #d4a72c55;color:#e3c46d;border-radius:8px;padding:9px 12px;font-size:12.5px;margin-bottom:14px}
+.err{background:var(--down-soft);border:1px solid #e5534b66;border-radius:8px;padding:12px;margin:12px 0}
+.hidden{display:none}
+.sname{display:block;color:var(--muted);font-size:11px;font-weight:400;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+.fb{display:inline-block;min-width:34px;text-align:center;padding:1px 6px;border-radius:5px;font-size:12px;font-weight:700}
+.fb.pass{background:#0f2a44;color:#79c0ff;border:1px solid #388bfd66}.fb.fail{color:var(--muted);border:1px solid var(--line)}
+.ck{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ck .ok{color:var(--up)}.ck .no{color:var(--down)}.ck .na{color:var(--muted)}
+button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px 14px;font:inherit;cursor:pointer}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>NSE Multibagger + Buy-Signal Dashboard</h1>
+    <div class="sub">Saare NSE stocks · fundamentals (growth, debt, ROE) + 15 saal ka technical backtest</div>
+  </div>
+  <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+    <span id="mkt" class="pill closed"><span class="dot"></span><span>—</span></span>
+    <span class="sub" id="updated">Loading…</span>
+    <span class="sub" id="refresh"></span>
+  </div>
+</header>
+<main>
+  <div class="warn">⚠️ Sirf educational/research tool. Yeh investment advice nahi hai. Signals pichle data ke patterns par based hain aur future returns ki guarantee nahi dete. Trade karne se pehle apni research karein ya SEBI-registered advisor se baat karein.</div>
+  <div id="error" class="err hidden"></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v" id="k-scan">–</div><div class="k">Stocks scanned</div></div>
+    <div class="kpi" style="border-color:#2ea04388"><div class="v" id="k-pick" style="color:#56d364">–</div><div class="k">Multibagger picks (fundamentals + buy)</div></div>
+    <div class="kpi"><div class="v" id="k-fpass" style="color:#79c0ff">–</div><div class="k">Fundamentals pass</div></div>
+    <div class="kpi"><div class="v" id="k-strong" style="color:#56d364">–</div><div class="k">Strong buy (technical)</div></div>
+    <div class="kpi"><div class="v" id="k-buy" style="color:#7ee2a0">–</div><div class="k">Buy (technical)</div></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" data-tab="signals">Signals</button>
+    <button class="tab" data-tab="patterns">Pattern leaderboard (15 saal)</button>
+    <button class="tab" data-tab="how">Kaise kaam karta hai</button>
+  </div>
+
+  <section id="tab-signals">
+    <div class="filters">
+      <input type="search" id="q" placeholder="Stock / company search…">
+      <select id="f-label">
+        <option value="pick">⭐ Multibagger picks (fundamentals pass + Buy)</option>
+        <option value="fpass">Fundamentals pass (koi bhi chart)</option>
+        <option value="buy">Technical: Strong Buy + Buy</option>
+        <option value="sig">Technical: koi bhi signal</option>
+        <option value="all">Sab stocks</option>
+      </select>
+      <select id="f-cap">
+        <option value="">Sab market caps</option>
+        <option value="0-5000">Small cap (&lt; ₹5,000 Cr)</option>
+        <option value="5000-20000">Mid cap (₹5,000–20,000 Cr)</option>
+        <option value="20000-1e12">Large cap (&gt; ₹20,000 Cr)</option>
+        <option value="500-20000">Multibagger zone (₹500–20,000 Cr)</option>
+      </select>
+      <select id="f-liq" title="20-din ka average daily traded value">
+        <option value="0">Koi bhi liquidity</option>
+        <option value="1" selected>Liquidity ≥ ₹1 Cr/din</option>
+        <option value="10">≥ ₹10 Cr/din</option>
+        <option value="50">≥ ₹50 Cr/din</option>
+      </select>
+      <select id="f-cat">
+        <option value="">Sab pattern types</option>
+        <option>Candlestick</option><option>Price Action</option><option>Chart Pattern</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="f-up"> Sirf 200-SMA ke upar</label>
+    </div>
+    <div class="wrap">
+      <table id="tbl">
+        <thead><tr>
+          <th data-k="symbol">Stock</th>
+          <th data-k="close" class="num">Price ₹</th>
+          <th data-k="chg" class="num">Day %</th>
+          <th data-k="fscore" title="Fundamental score 0-100">Fund.</th>
+          <th data-k="sales_yoy" class="num">Sales YoY</th>
+          <th data-k="profit_yoy" class="num">Profit YoY</th>
+          <th data-k="de" class="num">D/E</th>
+          <th data-k="roe" class="num">ROE</th>
+          <th data-k="mcap_cr" class="num">MCap ₹Cr</th>
+          <th data-k="score">Tech score</th>
+          <th data-k="label">Signal</th>
+          <th>Active patterns <span class="muted">(win% · avg R, 15y)</span></th>
+          <th data-k="trend">Trend</th>
+          <th class="num">Ref stop</th>
+          <th class="num">Ref target</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="more" style="margin:10px 0;display:flex;gap:12px;align-items:center"></div>
+
+    <div id="detail">
+      <div class="dhead">
+        <h2 id="d-sym"></h2>
+        <span id="d-price" class="mono"></span>
+        <span id="d-badge"></span>
+        <span class="sub" id="d-meta"></span>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="filters" style="margin-bottom:6px">
+            <span class="sub">Chart par markers:</span>
+            <select id="mk">
+              <option value="active">Abhi active patterns</option>
+              <option value="Chart Pattern">Chart patterns</option>
+              <option value="Price Action">Price action</option>
+              <option value="Candlestick">Candlestick</option>
+              <option value="all">Sab</option>
+              <option value="none">Koi nahi</option>
+            </select>
+            <span class="sub"><span style="color:#f0b429">━</span> 50-SMA &nbsp; <span style="color:#a371f7">━</span> 200-SMA</span>
+          </div>
+          <div id="chart"><div id="legend"></div></div>
+        </div>
+        <div class="card">
+          <h3>Fundamentals checklist <span id="f-meta" class="muted" style="font-weight:400"></span></h3>
+          <div id="fcheck"></div>
+          <h3 style="margin-top:16px">Is stock par har pattern ka 15-saal backtest</h3>
+          <div class="wrap" style="max-height:300px;border:0">
+            <table id="stbl"><thead><tr>
+              <th>Pattern</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Avg R</th><th class="num" title="Sab stocks ka combined win %">All win %</th>
+            </tr></thead><tbody></tbody></table>
+          </div>
+          <div class="note">R = risk ka multiple. Trade: agle din open par entry, stop 1.5×ATR, target 3×ATR (2R), warna 20 din baad exit. Avg R &gt; 0 matlab pattern ne historically paise banaye.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-patterns" class="hidden">
+    <div class="wrap">
+      <table id="ptbl"><thead><tr>
+        <th>Pattern</th><th>Type</th><th class="num">Trades (sab stocks)</th><th class="num">Win %</th><th class="num">Avg R</th><th>Edge</th><th>Kya dekhta hai</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+    <p class="note">Yeh table sab scanned stocks ke 15 saal ke combined backtest results dikhata hai. 2R target aur 1R stop par break-even win rate lagbhag 33% hai, isliye win% ke saath avg R bhi dekhein.</p>
+  </section>
+
+  <section id="tab-how" class="hidden">
+    <div class="card" style="max-width:900px">
+      <h3>Signal kaise banta hai</h3>
+      <ol style="margin:0;padding-left:20px;line-height:1.7">
+        <li><b>Data:</b> Har stock ka ~15 saal ka daily OHLCV Yahoo Finance se. Market hours mein GitHub Actions har ~15 minute mein dobara chalta hai, to aaj ki candle bhi shamil hoti hai (<span style="color:#e3b341">provisional</span> jab tak 3:30 PM par candle close na ho).</li>
+        <li><b>Detection:</b> 9 candlestick patterns, 5 price-action setups aur 4 chart patterns. Swing highs/lows tabhi gine jaate hain jab 5 candles baad confirm ho jaayein, isliye backtest mein future data ka use nahi hota.</li>
+        <li><b>Backtest:</b> Har pattern jab bhi pichle 15 saal mein us stock par bana, ek trade simulate hoti hai (agle din open par entry, 1.5×ATR stop, 3×ATR target, max 20 din).</li>
+        <li><b>Score (0–100):</b> Pichle 3 sessions mein active best pattern ki historical quality (win% aur avg R) + doosre patterns ka confluence + trend (200-SMA, 50/200 cross) + volume. Kam trades wale stock-stats ko sab stocks ke stats se blend kiya jaata hai.</li>
+        <li><b>Labels:</b> STRONG BUY ≥ 78 (best pattern quality ≥ 65), BUY ≥ 62 (quality ≥ 55), baaki WATCH.</li>
+        <li><b>Fundamentals:</b> latest quarterly results Yahoo Finance se (har stock har ~hafte refresh). <span id="frules"></span></li>
+        <li><b>⭐ Multibagger pick</b> = saari zaroori fundamental shartein pass <i>aur</i> technical signal BUY ya STRONG BUY.</li>
+      </ol>
+      <p class="note">Settings: <span id="settings" class="mono"></span></p>
+    </div>
+  </section>
+</main>
+
+<script>
+const REFRESH_MS = 5 * 60 * 1000;
+let DATA = null, sortKey = "fscore", sortDir = -1, selected = null, chart = null, candleSeries = null, chartData = null;
+const $ = s => document.querySelector(s);
+const fmt = (x, d = 2) => x == null ? "–" : Number(x).toLocaleString("en-IN", {minimumFractionDigits: d, maximumFractionDigits: d});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const labelClass = l => l === "STRONG BUY" ? "b-STRONG" : "b-" + l;
+
+async function load() {
+  try {
+    const r = await fetch("data/signals.json?t=" + Date.now(), {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    DATA = await r.json();
+    $("#error").classList.add("hidden");
+    render();
+    if (selected) openStock(selected, true);
+  } catch (e) {
+    $("#error").classList.remove("hidden");
+    $("#error").textContent = "signals.json nahi mila (" + e.message + "). GitHub Actions workflow ek baar chalaiye (Actions → Update signals → Run workflow).";
+  }
+}
+
+function render() {
+  const d = DATA, st = d.stocks;
+  const gen = new Date(d.generated_at);
+  $("#updated").textContent = "Updated: " + gen.toLocaleString("en-IN", {timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short"}) + " IST";
+  const m = $("#mkt"); m.className = "pill " + d.market_status;
+  m.lastElementChild.textContent = {open: "Market open · live", closed: "Market closed", "pre-open": "Pre-open"}[d.market_status] || d.market_status;
+  $("#k-scan").textContent = st.length.toLocaleString("en-IN");
+  $("#k-pick").textContent = st.filter(s => s.pick).length;
+  $("#k-fpass").textContent = st.filter(s => s.fund && s.fund.pass).length;
+  $("#k-strong").textContent = st.filter(s => s.label === "STRONG BUY").length;
+  $("#k-buy").textContent = st.filter(s => s.label === "BUY").length;
+  $("#frules").textContent = "Zaroori: " + d.fund_rules.filter(r => r.required).map(r => r.label).join(", ") + ". Bonus: " + d.fund_rules.filter(r => !r.required).map(r => r.label).join(", ") + `. Abhi ${d.fund_coverage} stocks ka data hai.`;
+  const s = d.settings;
+  $("#settings").textContent = `years=${s.years}, horizon=${s.horizon}d, stop=${s.stop_atr}×ATR, target=${s.target_atr}×ATR, active window=${s.active_bars} sessions, min trades=${s.min_samples}` + ` · mode=${d.mode}, backtest date=${d.stats_date}` + (d.failed_count ? ` · no data: ${d.failed_count}` : "");
+  renderTable(); renderPatterns();
+}
+
+const FUND_KEYS = new Set(["sales_yoy", "profit_yoy", "de", "roe", "mcap_cr"]);
+function val(s, k) {
+  if (k === "fscore") return s.fund ? s.fund.score + (s.fund.pass ? 1000 : 0) : null;
+  if (FUND_KEYS.has(k)) return s.fund ? s.fund[k] : null;
+  return s[k];
+}
+let LIMIT = 200;
+function filtered() {
+  const q = $("#q").value.trim().toUpperCase(), fl = $("#f-label").value, cat = $("#f-cat").value, up = $("#f-up").checked;
+  const cap = $("#f-cap").value, liq = +$("#f-liq").value;
+  const [cmin, cmax] = cap ? cap.split("-").map(Number) : [0, 0];
+  let rows = DATA.stocks.filter(s => {
+    if (q && !s.symbol.includes(q) && !(s.name || "").toUpperCase().includes(q)) return false;
+    if (fl === "pick" && !s.pick) return false;
+    if (fl === "fpass" && !(s.fund && s.fund.pass)) return false;
+    if (fl === "sig" && s.label === "NONE") return false;
+    if (cap && !(s.fund && s.fund.mcap_cr != null && s.fund.mcap_cr >= cmin && s.fund.mcap_cr < cmax)) return false;
+    if (liq && !(s.turnover >= liq)) return false;
+    if (fl === "buy" && !(s.label === "BUY" || s.label === "STRONG BUY")) return false;
+    if (fl === "STRONG BUY" && s.label !== "STRONG BUY") return false;
+    if (cat && !s.active.some(a => a.category === cat)) return false;
+    if (up && !s.above200) return false;
+    return true;
+  });
+  return rows.sort((a, b) => {
+    const x = val(a, sortKey), y = val(b, sortKey);
+    if (typeof x === "string") return sortDir * x.localeCompare(y);
+    return sortDir * ((x ?? -1e9) - (y ?? -1e9));
+  });
+}
+
+function renderTable() {
+  const all = filtered(), rows = all.slice(0, LIMIT);
+  const tb = $("#tbl tbody");
+  $("#more").innerHTML = `<span class="sub">${all.length.toLocaleString("en-IN")} stocks match · ${rows.length} dikh rahe hain</span>` +
+    (all.length > rows.length ? ' <button class="btn" id="morebtn">Aur 200 dikhayein</button>' : "");
+  if ($("#morebtn")) $("#morebtn").onclick = () => { LIMIT += 200; renderTable(); };
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="15" class="muted" style="padding:20px">Is filter mein koi stock nahi. Upar "Sab stocks" ya doosra filter chun kar dekhein. (Fundamentals ka data pehle hafte dheere-dheere bharta hai.)</td></tr>`; return; }
+  const pct = x => x == null ? '<span class="muted">–</span>' : `<span class="${x >= 20 ? "up" : x < 0 ? "down" : ""}">${x > 0 ? "+" : ""}${fmt(x, 0)}%</span>`;
+  tb.innerHTML = rows.map(s => {
+    const f = s.fund || {};
+    const col = s.score >= 78 ? "var(--strong)" : s.score >= 62 ? "var(--up)" : s.score > 0 ? "var(--amber)" : "var(--line)";
+    const chips = s.active.map(a => `<span class="chip" title="${esc(a.category)} · ${a.date} · ${a.n} trades (${a.source})">${esc(a.name)}<i>${fmt(a.win,0)}% · ${a.avgR > 0 ? "+" : ""}${fmt(a.avgR)}R</i></span>`).join("") || '<span class="muted">—</span>';
+    const tcls = s.trend === "Uptrend" ? "up" : s.trend === "Downtrend" ? "down" : "muted";
+    return `<tr data-s="${esc(s.symbol)}" class="${selected === s.symbol ? "sel" : ""}">
+      <td><b>${s.pick ? "⭐ " : ""}${esc(s.symbol)}</b>${s.provisional ? '<span class="prov" title="Aaj ki candle abhi bani nahi hai">● live</span>' : ""}<span class="sname" title="${esc(s.name || "")}">${esc(s.name || "")}</span></td>
+      <td class="num">${fmt(s.close)}</td>
+      <td class="num ${s.chg >= 0 ? "up" : "down"}">${s.chg >= 0 ? "+" : ""}${fmt(s.chg)}%</td>
+      <td>${s.fund ? `<span class="fb ${f.pass ? "pass" : "fail"}" title="${f.pass ? "Saari zaroori shartein pass" : "Kuch shartein fail"}">${f.score}</span>` : '<span class="muted" title="Data abhi nahi aaya">–</span>'}</td>
+      <td class="num">${pct(f.sales_yoy)}</td>
+      <td class="num">${f.turnaround ? '<span class="up" title="Loss se profit">Turnaround</span>' : pct(f.profit_yoy)}</td>
+      <td class="num ${f.de != null && f.de < 0.5 ? "up" : f.de != null ? "down" : ""}">${f.de == null ? "–" : fmt(f.de)}</td>
+      <td class="num ${f.roe >= 15 ? "up" : ""}">${f.roe == null ? "–" : fmt(f.roe, 0) + "%"}</td>
+      <td class="num">${f.mcap_cr == null ? "–" : Number(f.mcap_cr).toLocaleString("en-IN")}</td>
+      <td><span class="bar"><b style="width:${s.score}%;background:${col}"></b></span>${s.score}</td>
+      <td><span class="badge ${labelClass(s.label)}">${s.label === "NONE" ? "—" : s.label}</span></td>
+      <td style="white-space:normal;min-width:260px">${chips}</td>
+      <td class="${tcls}">${s.trend}</td>
+      <td class="num muted">${s.label === "NONE" ? "–" : fmt(s.stop)}</td>
+      <td class="num muted">${s.label === "NONE" ? "–" : fmt(s.target)}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderPatterns() {
+  const rows = [...DATA.patterns].sort((a, b) => (b.avgR ?? -9) - (a.avgR ?? -9));
+  $("#ptbl tbody").innerHTML = rows.map(p => {
+    const edge = p.avgR == null ? '<span class="muted">no data</span>' :
+      p.avgR > 0.1 ? '<span class="up">▲ Positive</span>' : p.avgR < -0.05 ? '<span class="down">▼ Negative</span>' : '<span class="muted">● Flat</span>';
+    return `<tr><td><b>${esc(p.name)}</b></td><td class="muted">${p.category}</td><td class="num">${p.n.toLocaleString("en-IN")}</td>
+      <td class="num">${fmt(p.win, 1)}</td><td class="num ${p.avgR > 0 ? "up" : "down"}">${p.avgR == null ? "–" : (p.avgR > 0 ? "+" : "") + fmt(p.avgR)}</td>
+      <td>${edge}</td><td class="muted" style="white-space:normal">${esc(p.desc)}</td></tr>`;
+  }).join("");
+}
+
+async function openStock(sym, keepScroll) {
+  selected = sym;
+  document.querySelectorAll("#tbl tbody tr").forEach(tr => tr.classList.toggle("sel", tr.dataset.s === sym));
+  const s = DATA.stocks.find(x => x.symbol === sym); if (!s) return;
+  $("#detail").style.display = "block";
+  $("#d-sym").textContent = s.symbol;
+  $("#d-price").innerHTML = `₹${fmt(s.close)} <span class="${s.chg >= 0 ? "up" : "down"}">${s.chg >= 0 ? "+" : ""}${fmt(s.chg)}%</span>`;
+  $("#d-badge").innerHTML = `<span class="badge ${labelClass(s.label)}">${s.label === "NONE" ? "No signal" : s.label + " · " + s.score}</span>`;
+  $("#d-meta").textContent = `${s.name || ""} · ${s.trend} · RSI ${fmt(s.rsi, 0)} · Vol ${fmt(s.volx, 1)}× · ₹${fmt(s.turnover, 1)} Cr/din · ${s.years} yrs data · last candle ${s.date}${s.provisional ? " (live, abhi close nahi hui)" : ""}`;
+  renderFund(s);
+  try {
+    const r = await fetch(`data/charts/${encodeURIComponent(sym)}.json?t=${Date.now()}`, {cache: "no-store"});
+    chartData = await r.json();
+  } catch (e) { return; }
+  drawChart(s);
+  $("#stbl tbody").innerHTML = chartData.stats.map(p => {
+    const act = s.active.some(a => a.key === p.key);
+    return `<tr style="cursor:default${act ? ";background:#132d21" : ""}"><td>${act ? "● " : ""}${esc(p.name)}<div class="muted" style="font-size:11px">${p.category}</div></td>
+      <td class="num">${p.n}</td><td class="num">${fmt(p.win, 0)}</td>
+      <td class="num ${p.avgR > 0 ? "up" : p.avgR < 0 ? "down" : ""}">${p.avgR == null ? "–" : (p.avgR > 0 ? "+" : "") + fmt(p.avgR)}</td>
+      <td class="num muted">${fmt((DATA.patterns.find(x => x.key === p.key) || {}).win, 0)}</td></tr>`;
+  }).join("");
+  if (!keepScroll) $("#detail").scrollIntoView({behavior: "smooth", block: "start"});
+}
+
+function renderFund(s) {
+  const f = s.fund;
+  if (!f) { $("#f-meta").textContent = ""; $("#fcheck").innerHTML = '<p class="muted">Is stock ka fundamental data abhi nahi aaya (har run mein kuch sau stocks refresh hote hain).</p>'; return; }
+  $("#f-meta").textContent = `· ${f.quarter || ""} results · ${f.basis === "annual" ? "YoY annual basis" : "YoY quarter basis"} · score ${f.score}/100`;
+  const show = {sales_yoy: f.sales_yoy != null ? fmt(f.sales_yoy, 1) + "%" : null, profit_yoy: f.turnaround ? "Turnaround" : f.profit_yoy != null ? fmt(f.profit_yoy, 1) + "%" : null,
+    sales_qoq: f.sales_qoq != null ? fmt(f.sales_qoq, 1) + "%" : null, profit_qoq: f.profit_qoq != null ? fmt(f.profit_qoq, 1) + "%" : null,
+    de: f.de != null ? fmt(f.de) : null, roe: f.roe != null ? fmt(f.roe, 1) + "%" : null, roce: f.roce != null ? fmt(f.roce, 1) + "%" : null,
+    ocf: f.ocf != null ? "₹" + fmt(f.ocf, 0) + " Cr" : null, peg: f.peg != null ? fmt(f.peg) + (f.pe ? ` (PE ${fmt(f.pe, 0)})` : "") : null, margin: null};
+  $("#fcheck").innerHTML = (f.pass ? '<div class="badge b-STRONG" style="margin-bottom:6px">Saari zaroori shartein pass</div>' : "") + DATA.fund_rules.map(r => {
+    const ok = f.checks[r.key], v = show[r.key];
+    const icon = v == null && r.key !== "margin" ? '<span class="na">? no data</span>' : ok ? '<span class="ok">✓ pass</span>' : '<span class="no">✗ fail</span>';
+    return `<div class="ck"><span>${esc(r.label)}${r.required ? "" : ' <span class="muted">(bonus)</span>'}</span><span>${v != null ? `<span class="mono">${v}</span> &nbsp;` : ""}${icon}</span></div>`;
+  }).join("") + `<div class="note">Sales ₹${fmt(f.sales_cr, 0)} Cr · Profit ₹${fmt(f.profit_cr, 0)} Cr (latest quarter) · MCap ₹${f.mcap_cr != null ? Number(f.mcap_cr).toLocaleString("en-IN") : "–"} Cr · data ${f.fetched}</div>`;
+}
+
+function drawChart(s) {
+  const el = $("#chart");
+  if (!chart) {
+    chart = LightweightCharts.createChart(el, {
+      autoSize: true,
+      layout: {background: {color: "#161b22"}, textColor: "#8b949e", fontSize: 11},
+      grid: {vertLines: {color: "#1f262f"}, horzLines: {color: "#1f262f"}},
+      rightPriceScale: {borderColor: "#2a313b"}, timeScale: {borderColor: "#2a313b"},
+      crosshair: {mode: LightweightCharts.CrosshairMode.Normal},
+    });
+    candleSeries = chart.addCandlestickSeries({upColor: "#26a269", downColor: "#e5534b", borderVisible: false, wickUpColor: "#26a269", wickDownColor: "#e5534b"});
+    chart.sma50 = chart.addLineSeries({color: "#f0b429", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+    chart.sma200 = chart.addLineSeries({color: "#a371f7", lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+    chart.vol = chart.addHistogramSeries({priceScaleId: "vol", priceFormat: {type: "volume"}, priceLineVisible: false, lastValueVisible: false});
+    chart.priceScale("vol").applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
+    candleSeries.priceScale().applyOptions({scaleMargins: {top: 0.08, bottom: 0.22}});
+    chart.subscribeCrosshairMove(p => {
+      const bar = p.time && p.seriesData.get(candleSeries);
+      const c = bar || (chartData && (() => { const k = chartData.candles.at(-1); return {open: k[1], high: k[2], low: k[3], close: k[4], time: k[0]}; })());
+      if (!c) return;
+      const mk = chartData.markers.filter(m => m.t === (typeof c.time === "string" ? c.time : "")).map(m => m.name);
+      $("#legend").innerHTML = `<b>${esc(chartData.symbol)}</b> ${c.time} &nbsp;O <b>${fmt(c.open)}</b> H <b>${fmt(c.high)}</b> L <b>${fmt(c.low)}</b> C <b>${fmt(c.close)}</b>${mk.length ? "<br>▲ " + esc(mk.join(", ")) : ""}`;
+    });
+  }
+  const cd = chartData.candles;
+  candleSeries.setData(cd.map(k => ({time: k[0], open: k[1], high: k[2], low: k[3], close: k[4]})));
+  chart.sma50.setData(cd.map((k, i) => ({time: k[0], value: chartData.sma50[i]})).filter(x => x.value != null));
+  chart.sma200.setData(cd.map((k, i) => ({time: k[0], value: chartData.sma200[i]})).filter(x => x.value != null));
+  chart.vol.setData(cd.map(k => ({time: k[0], value: k[5], color: k[4] >= k[1] ? "#26a26955" : "#e5534b55"})));
+  setMarkers(s);
+  chart.timeScale().setVisibleLogicalRange({from: cd.length - 180, to: cd.length + 3});
+  const k = cd.at(-1);
+  $("#legend").innerHTML = `<b>${esc(chartData.symbol)}</b> ${k[0]} &nbsp;O <b>${fmt(k[1])}</b> H <b>${fmt(k[2])}</b> L <b>${fmt(k[3])}</b> C <b>${fmt(k[4])}</b>`;
+}
+
+function setMarkers(s) {
+  if (!chartData) return;
+  const mode = $("#mk").value;
+  const cat = Object.fromEntries(DATA.patterns.map(p => [p.key, p.category]));
+  const activeKeys = new Set(s.active.map(a => a.key));
+  let ms = chartData.markers.filter(m =>
+    mode === "all" ? true : mode === "none" ? false :
+    mode === "active" ? (activeKeys.size ? activeKeys.has(m.k) : cat[m.k] === "Chart Pattern") : cat[m.k] === mode);
+  const color = {"Candlestick": "#58a6ff", "Price Action": "#3fb950", "Chart Pattern": "#f0b429"};
+  const byDay = {};
+  ms.forEach(m => (byDay[m.t] = byDay[m.t] || []).push(m));
+  // Names only on recent markers (older ones: hover the candle to see them in the legend)
+  const recent = Object.keys(byDay).sort().at(-1);   // label only the latest signal day
+  candleSeries.setMarkers(Object.keys(byDay).sort().map(t => {
+    const list = byDay[t];
+    return {time: t, position: "belowBar", shape: "arrowUp", color: color[cat[list[0].k]],
+            text: t >= recent ? list.map(m => m.name).join(" + ") : ""};
+  }));
+}
+
+// events
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  ["signals", "patterns", "how"].forEach(t => $("#tab-" + t).classList.toggle("hidden", t !== b.dataset.tab));
+});
+["#q", "#f-label", "#f-cat", "#f-up", "#f-cap", "#f-liq"].forEach(id => $(id).addEventListener("input", () => { LIMIT = 200; renderTable(); }));
+$("#tbl thead").onclick = e => {
+  const k = e.target.closest("th")?.dataset.k; if (!k) return;
+  sortDir = sortKey === k ? -sortDir : (k === "symbol" || k === "trend" || k === "de" ? 1 : -1); sortKey = k; renderTable();
+};
+$("#tbl tbody").onclick = e => { const tr = e.target.closest("tr[data-s]"); if (tr) openStock(tr.dataset.s); };
+$("#mk").onchange = () => { const s = DATA.stocks.find(x => x.symbol === selected); if (s) setMarkers(s); };
+
+let next = Date.now() + REFRESH_MS;
+setInterval(() => {
+  const left = Math.max(0, next - Date.now());
+  $("#refresh").textContent = `Auto-refresh ${Math.floor(left / 60000)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`;
+  if (left === 0) { next = Date.now() + REFRESH_MS; load(); }
+}, 1000);
+load();
+</script>
+</body>
+</html>

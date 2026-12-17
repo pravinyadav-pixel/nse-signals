@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.venv/
+# generated data (kept in the GitHub Actions cache, rebuilt by the workflow)
+cache/
+docs/data/

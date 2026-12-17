@@ -1,0 +1,92 @@
+name: Update signals
+
+on:
+  schedule:
+    # GitHub cron is in UTC. NSE hours 09:15-15:30 IST = 03:45-10:00 UTC.
+    - cron: "45 3 * * 1-5"         # market open (09:15 IST)            -> live
+    - cron: "*/15 4-9 * * 1-5"     # every 15 min in market hours        -> live
+    - cron: "15 11 * * 1-5"        # 16:45 IST after close               -> eod (+ fundamentals)
+    - cron: "30 1 * * 6"           # Saturday 07:00 IST                  -> full re-download
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "auto / full / eod / live  (first run: full)"
+        default: full
+        type: choice
+        options: [full, eod, live, auto]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: signals
+  cancel-in-progress: false
+
+env:
+  UNIVERSE: nse                 # nse = every NSE-listed equity, file = scanner/symbols.txt
+  LIVE_MIN_TURNOVER_CR: "0"     # live mode: refresh only stocks trading >= this many ₹ Cr/day (0 = all)
+  FUND_MAX: "700"               # fundamentals refreshed per eod run (stalest first)
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      - name: Restore data cache (15y history, backtest stats, fundamentals)
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: data-${{ github.run_id }}
+          restore-keys: data-
+
+      - name: Pick mode
+        run: |
+          MODE="${{ inputs.mode || 'auto' }}"
+          case "${{ github.event.schedule }}" in
+            "15 11 * * 1-5") MODE=eod ;;
+            "30 1 * * 6")    MODE=full ;;
+          esac
+          if [ ! -f cache/stats.json ]; then MODE=full; fi
+          echo "MODE=$MODE" >> "$GITHUB_ENV"
+          echo "Running in $MODE mode"
+
+      - name: Price history + technical scan
+        run: python scanner/scan.py --mode "$MODE"
+
+      - name: Fundamentals (results, debt, ROE)
+        if: env.MODE != 'live'
+        run: |
+          if [ "$MODE" = "full" ] && [ ! -f cache/fundamentals.json ]; then FUND_MAX=5000; fi
+          python scanner/fundamentals.py --max "$FUND_MAX"
+          python scanner/scan.py --mode rescore   # re-score with fresh fundamentals (no download)
+
+      - name: Save data cache
+        if: env.MODE != 'live'
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: data-${{ github.run_id }}
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
