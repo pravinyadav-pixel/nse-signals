@@ -13,17 +13,30 @@ A dashboard hosted on GitHub Pages that checks **every equity listed on NSE** (E
 | Debt / Equity < 0.5 | |
 | ROE ≥ 15% | |
 
-**2. Technicals (15 years of data)**: 31 patterns.
+**2. Technicals (15 years of data)**: 62 patterns from the classic candlestick and trading cheat sheets.
 
-| Type | Patterns |
-|---|---|
-| Chart patterns (14) | Inverse Head & Shoulders, Cup & Handle, Rounding Bottom, Double Bottom, Triple Bottom, Ascending Triangle, Symmetrical Triangle, Falling Wedge, Bull Flag, VCP (volatility contraction), Rectangle breakout, Trendline breakout, Golden Cross, RSI bullish divergence |
-| Price action (5) | 52-week high breakout, 20-day breakout on volume, pullback to 21-EMA, support bounce, inside-bar breakout |
-| Candlesticks (12) | Hammer, Inverted Hammer, Bullish Engulfing, Piercing Line, Morning Star, Three White Soldiers, Bullish Harami, Three Inside Up, Dragonfly Doji, Tweezer Bottom, Bullish Marubozu, Bullish Kicker |
+| Type | Bullish (buy signals) | Bearish (⚠ warnings) |
+|---|---|---|
+| Chart patterns | Inverse Head & Shoulders, Cup & Handle, Rounding Bottom (saucer), Double Bottom, Triple Bottom, Ascending Triangle, Symmetrical Triangle, Falling Wedge, Wedge Continuation, Channel Breakout, Bull Flag, VCP, Rectangle breakout, Trendline breakout, Golden Cross | Head & Shoulders, Double Top, Triple Top |
+| Bases (trading cheat sheet) | Flat Base, Square Box, Ascending Base, High Tight Flag, 3 Tight Closes | |
+| Price action | 52-week high breakout, 20-day breakout on volume, pullback to 21-EMA, support bounce, inside-bar breakout | |
+| Candlesticks | Hammer, Inverted Hammer, Dragonfly Doji, Bullish Spinning Top, Bullish Kicker, Bullish Engulfing, Bullish Harami, Piercing Line, Tweezer Bottom, Morning Star, Morning Doji Star, Bullish Abandoned Baby, Three White Soldiers, Three Line Strike, Three Outside Up, Three Inside Up, Bullish Marubozu | Hanging Man, Shooting Star, Gravestone Doji, Bearish Spinning Top, Bearish Kicker, Bearish Engulfing, Bearish Harami, Dark Cloud Cover, Tweezer Top, Evening Star, Evening Doji Star, Bearish Abandoned Baby, Three Black Crows |
+| Divergence (RSI) | Regular bullish, Hidden bullish | Regular bearish, Hidden bearish |
+
+Bearish patterns are backtested as short trades ("did the price fall?"), shown as ⚠ warnings, and lower a stock's buy score.
 
 Swing highs/lows are only used once confirmed, and every chart pattern fires on the first close that breaks out, so the backtest never looks into the future. Every pattern is backtested on that stock's own 15-year history. A stock gets a BUY / STRONG BUY label only when its pattern has actually worked before.
 
 **3. Company page** (click any stock): auto-generated pros & cons, key numbers (P/E, PEG, P/B, ROE, ROCE, D/E, margins, dividend yield, promoter/institution holding, analyst target), business description, profit & sales for 3 months / 6 months / 1 year / 2 years / 3 years / all available years with growth, quarterly and yearly charts, price returns from 1 week to 15 years, live candlestick chart with pattern markers, and the 15-year backtest. Stocks can be filtered by sector and industry, with a sector heatmap on top.
+
+**4. Paper trading, backtesting and journal** (tabs at the top):
+- **Paper trading**: virtual capital (default ₹10 lakh) on live prices, risk-based position size, automatic stop/target exits, P&L and equity curve.
+- **Backtest → Bar replay**: replay any stock's last ~2 years candle by candle without seeing the future, buy/exit yourself, stops and targets trigger automatically.
+- **Backtest → Strategy lab**: pick patterns and a group of stocks; it simulates every signal and reports win rate, profit factor, drawdown and an equity curve.
+- **Journal**: every paper/replay/lab trade plus your real trades, with setup, emotion, mistake, rating and notes; stats by setup, emotion and mistake; monthly P&L; CSV export; backup/restore.
+- **Pattern library**: all 62 patterns with their 15-year results and where they are active now.
+
+Paper trades and the journal are stored **in your browser** (GitHub Pages has no server). Use Journal → Backup to keep a copy or move to another device.
 
 **⭐ Multibagger pick** = passes every required fundamental rule **and** has a technical BUY/STRONG BUY. The dashboard shows this list by default. You can also filter by market cap (small/mid/large, or the ₹500–20,000 Cr "multibagger zone"), liquidity, pattern type and 200-SMA.
 

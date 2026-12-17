@@ -60,6 +60,24 @@ PATTERNS = {
     "marubozu": ("Bullish Marubozu", "Candlestick", "Big green candle with almost no wicks after a decline"),
     "three_inside_up": ("Three Inside Up", "Candlestick", "Bullish harami confirmed by a close above the first candle"),
     "kicker": ("Bullish Kicker", "Candlestick", "Red candle followed by a gap-up green candle opening above it"),
+    "spinning_bull": ("Bullish Spinning Top", "Candlestick", "Small body with long wicks on both sides after a decline"),
+    "abandoned_bull": ("Bullish Abandoned Baby", "Candlestick", "Red candle, gapped-down doji, gapped-up green candle"),
+    "three_line_strike": ("Three Line Strike", "Candlestick", "Three falling red candles, then one green candle that wipes them out"),
+    "morning_doji": ("Morning Doji Star", "Candlestick", "Red candle, doji, strong green candle"),
+    "three_outside_up": ("Three Outside Up", "Candlestick", "Bullish engulfing confirmed by a higher close"),
+    "hanging_man": ("Hanging Man", "Candlestick", "Hammer shape after a rise - selling pressure appearing"),
+    "shooting_star": ("Shooting Star", "Candlestick", "Long upper wick after a rise - buyers rejected"),
+    "gravestone": ("Gravestone Doji", "Candlestick", "Open = close at the low with a long upper wick after a rise"),
+    "spinning_bear": ("Bearish Spinning Top", "Candlestick", "Small body with long wicks after a rise - indecision at the top"),
+    "bear_kicker": ("Bearish Kicker", "Candlestick", "Green candle followed by a gap-down red candle"),
+    "bear_engulf": ("Bearish Engulfing", "Candlestick", "Red body fully covers the previous green body"),
+    "bear_harami": ("Bearish Harami", "Candlestick", "Small red body inside a large green body after a rise"),
+    "dark_cloud": ("Dark Cloud Cover", "Candlestick", "Opens above prior close, closes below the middle of the prior green body"),
+    "tweezer_top": ("Tweezer Top", "Candlestick", "Two candles with matching highs, green then red"),
+    "abandoned_bear": ("Bearish Abandoned Baby", "Candlestick", "Green candle, gapped-up doji, gapped-down red candle"),
+    "three_crows": ("Three Black Crows", "Candlestick", "Three strong red candles with lower closes after a rise"),
+    "evening_star": ("Evening Star", "Candlestick", "Green candle, small indecision candle, strong red candle"),
+    "evening_doji": ("Evening Doji Star", "Candlestick", "Green candle, doji, strong red candle"),
     "breakout_52w": ("52-Week High Breakout", "Price Action", "Close above the 52-week high on 1.5x volume"),
     "breakout_20d": ("20-Day Breakout", "Price Action", "Close above the 20-day high on 1.5x volume, above 50-SMA"),
     "ema_pullback": ("Pullback to 21-EMA", "Price Action", "Uptrend stock dips to the 21-EMA and closes green above it"),
@@ -68,7 +86,20 @@ PATTERNS = {
     "golden_cross": ("Golden Cross", "Chart Pattern", "50-SMA crosses above 200-SMA"),
     "double_bottom": ("Double Bottom", "Chart Pattern", "Two similar swing lows, close breaks the neckline"),
     "asc_triangle": ("Ascending Triangle", "Chart Pattern", "Flat swing highs + rising swing lows, close breaks resistance"),
-    "rsi_divergence": ("RSI Bullish Divergence", "Chart Pattern", "Price makes a lower low, RSI makes a higher low"),
+    "rsi_divergence": ("Regular Bullish Divergence", "Divergence", "Price makes a lower low, RSI makes a higher low"),
+    "hidden_bull_div": ("Hidden Bullish Divergence", "Divergence", "Uptrend: price makes a higher low, RSI a lower low"),
+    "bear_div": ("Regular Bearish Divergence", "Divergence", "Price makes a higher high, RSI a lower high"),
+    "hidden_bear_div": ("Hidden Bearish Divergence", "Divergence", "Downtrend: price makes a lower high, RSI a higher high"),
+    "channel_breakout": ("Channel Breakout", "Chart Pattern", "Parallel falling channel, close breaks above the upper line"),
+    "wedge_cont": ("Wedge Continuation", "Chart Pattern", "Falling wedge inside an uptrend, close breaks the upper line"),
+    "head_shoulders": ("Head & Shoulders", "Chart Pattern", "Three highs with the middle one highest; close breaks below the neckline"),
+    "double_top": ("Double Top", "Chart Pattern", "Two highs at the same level; close breaks below the low between them"),
+    "triple_top": ("Triple Top", "Chart Pattern", "Three highs at the same level; close breaks below the neckline"),
+    "flat_base": ("Flat Base", "Base Breakout", "After a 20%+ rise, 5-13 weeks within 15%; breakout on volume"),
+    "square_box": ("Square Box", "Base Breakout", "4-7 week box within 12% in an uptrend; breakout on volume"),
+    "asc_base": ("Ascending Base", "Base Breakout", "Three 8-25% pullbacks, each low higher; breakout above the last high"),
+    "high_tight_flag": ("High Tight Flag", "Base Breakout", "90%+ run in 8 weeks, 10-25% pullback, breakout"),
+    "tight_closes": ("3 Tight Closes", "Base Breakout", "Three weekly closes within 1.5% in an uptrend (accumulation)"),
     "inv_hs": ("Inverse Head & Shoulders", "Chart Pattern", "Three lows with the middle one deepest; close breaks the neckline"),
     "cup_handle": ("Cup & Handle", "Chart Pattern", "U-shaped 12-45% base, shallow handle, close breaks the handle high"),
     "rounding_bottom": ("Rounding Bottom", "Chart Pattern", "Gradual U-shaped base, close back above the left rim"),
@@ -80,6 +111,10 @@ PATTERNS = {
     "range_breakout": ("Rectangle Breakout", "Chart Pattern", "40-day range within 12%, close above it on 1.5x volume"),
     "vcp": ("VCP (Volatility Contraction)", "Chart Pattern", "Three ever-shallower pullbacks in an uptrend, breakout on volume"),
 }
+# Bearish patterns: shown as warnings, backtested as short trades, and they lower the buy score
+BEAR = {"hanging_man", "shooting_star", "gravestone", "spinning_bear", "bear_kicker", "bear_engulf", "bear_harami",
+        "dark_cloud", "tweezer_top", "abandoned_bear", "three_crows", "evening_star", "evening_doji",
+        "head_shoulders", "double_top", "triple_top", "bear_div", "hidden_bear_div"}
 
 
 # ---------------------------------------------------------------- data
@@ -283,7 +318,63 @@ def candle_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
     harami1 = red2 & (body2 > 0.5 * rng.shift(2)) & (c1 > o1) & (o1 > c2) & (c1 < o2) & (body1 < 0.6 * body2)
     p["three_inside_up"] = (down.shift(1).fillna(False).astype(bool)) & harami1 & green & (c > o2)
     p["kicker"] = red1 & (body1 > 0.5 * rng1) & green & (o > o1) & (body > 0.5 * rng) & (c1 < df["SMA20"].shift(1))
+
+    # --- more bullish
+    h2, l2 = h.shift(2), l.shift(2)
+    spin = (body <= 0.3 * rng) & (upper >= 0.3 * rng) & (lower >= 0.3 * rng) & (body >= 0.03 * rng)
+    doji1 = body1 <= 0.1 * rng1
+    down1 = down.shift(1, fill_value=False).astype(bool)
+    p["spinning_bull"] = down & spin
+    p["abandoned_bull"] = down1 & red2 & (body2 > 0.5 * rng.shift(2)) & doji1 & (h1 < l2) & green & (l > h1)
+    r3 = (c.shift(3) < o.shift(3)) & red2 & red1 & (c.shift(3) > c2) & (c2 > c1)
+    p["three_line_strike"] = r3 & green & (o <= c1) & (c > o.shift(3))
+    p["morning_doji"] = down & red2 & (body2 > 0.5 * rng.shift(2)) & doji1 & green & (c > (o2 + c2) / 2)
+    engulf1 = red2 & (c1 > o1) & (o1 <= c2) & (c1 >= o2) & (body1 > body2)
+    p["three_outside_up"] = down1 & engulf1 & green & (c > c1)
+
+    # --- bearish (after a short-term rise)
+    up = (c1 > c.shift(6)) & (c1 > df["SMA20"].shift(1))
+    up1 = up.shift(1, fill_value=False).astype(bool)
+    red, green1, green2 = c < o, c1 > o1, c2 > o2
+    p["hanging_man"] = up & (lower >= 2 * body) & (upper <= 0.3 * rng) & (body >= 0.05 * rng)
+    p["shooting_star"] = up & (upper >= 2 * body) & (lower <= 0.3 * rng) & (body >= 0.05 * rng)
+    p["gravestone"] = up & (body <= 0.1 * rng) & (lower <= 0.1 * rng) & (upper >= 0.6 * rng)
+    p["spinning_bear"] = up & spin
+    p["bear_kicker"] = green1 & (body1 > 0.5 * rng1) & red & (o < o1) & (body > 0.5 * rng) & (c1 > df["SMA20"].shift(1))
+    p["bear_engulf"] = up & green1 & red & (o >= c1) & (c <= o1) & (body > body1)
+    p["bear_harami"] = up & green1 & (body1 > 0.5 * rng1) & red & (o < c1) & (c > o1) & (body < 0.6 * body1)
+    p["dark_cloud"] = up & green1 & (body1 > 0.5 * rng1) & red & (o > c1) & (c < (o1 + c1) / 2) & (c > o1)
+    p["tweezer_top"] = up & green1 & red & ((h - h1).abs() <= 0.002 * c)
+    p["abandoned_bear"] = up1 & green2 & (body2 > 0.5 * rng.shift(2)) & doji1 & (l1 > h2) & red & (h < l1)
+    rr = red & red1 & red2
+    p["three_crows"] = (rr & (c < c1) & (c1 < c2) & (o < o1) & (o > c1) & (o1 < o2) & (o1 > c2)
+                        & (body > 0.5 * rng) & (body1 > 0.5 * rng1) & (body2 > 0.5 * rng.shift(2))
+                        & (c.shift(3) > df["SMA20"].shift(3)))
+    p["evening_star"] = up & green2 & (body2 > 0.5 * rng.shift(2)) & (body1 < 0.3 * body2) & red & (c < (o2 + c2) / 2)
+    p["evening_doji"] = up & green2 & (body2 > 0.5 * rng.shift(2)) & doji1 & red & (c < (o2 + c2) / 2)
     return p
+
+
+def base_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
+    """Bases from the trading cheat sheet (O'Neil / Minervini style), on daily bars."""
+    h, l, c, v = df["High"], df["Low"], df["Close"], df["Volume"]
+    vol_ok = v > 1.3 * df["VOL20"]
+    uptrend = (c > df["SMA50"]) & (df["SMA50"] > df["SMA200"])
+    flat = pd.Series(False, index=df.index)
+    box = pd.Series(False, index=df.index)
+    for w in (25, 40, 55, 65):              # 5-13 week flat base after a 20%+ advance
+        top, bot = h.rolling(w).max().shift(1), l.rolling(w).min().shift(1)
+        prior_low = l.shift(w + 1).rolling(60).min()
+        flat |= ((top - bot) / top <= 0.15) & (top >= 1.2 * prior_low) & (c > top) & (c.shift(1) <= top) & vol_ok
+    for w in (20, 28, 35):                  # 4-7 week square box inside an uptrend
+        top, bot = h.rolling(w).max().shift(1), l.rolling(w).min().shift(1)
+        box |= (((top - bot) / top <= 0.12) & ((top - bot) / top >= 0.05) & (c > top) & (c.shift(1) <= top)
+                & vol_ok & (df["SMA50"] > df["SMA200"]))
+    wk = pd.concat([c, c.shift(5), c.shift(10)], axis=1)
+    tight = ((wk.max(axis=1) - wk.min(axis=1)) / wk.min(axis=1) <= 0.015) & uptrend & (c >= 0.9 * h.rolling(60).max())
+    tight = tight.fillna(False).astype(bool)
+    return {"flat_base": flat.fillna(False), "square_box": box.fillna(False),
+            "tight_closes": tight & ~tight.shift(1, fill_value=False)}
 
 
 def price_action(df: pd.DataFrame) -> dict[str, pd.Series]:
@@ -331,9 +422,12 @@ def chart_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
     highs = confirmed_pivots(h, PIVOT_K, "high")
     # cheap gate: every breakout pattern needs a close above the last 5 bars' highs
     hi5 = pd.Series(h).rolling(5).max().shift(1).to_numpy()
+    lo5 = pd.Series(l).rolling(5).min().shift(1).to_numpy()
 
     keys = ["double_bottom", "asc_triangle", "rsi_divergence", "inv_hs", "cup_handle", "rounding_bottom",
-            "triple_bottom", "bull_flag", "falling_wedge", "sym_triangle", "trendline_break", "vcp"]
+            "triple_bottom", "bull_flag", "falling_wedge", "sym_triangle", "trendline_break", "vcp",
+            "hidden_bull_div", "bear_div", "hidden_bear_div", "channel_breakout", "wedge_cont",
+            "head_shoulders", "double_top", "triple_top", "asc_base", "high_tight_flag"]
     out = {k: np.zeros(n, bool) for k in keys}
 
     li = hi = 0
@@ -351,6 +445,44 @@ def chart_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
             if t == b + PIVOT_K and 5 <= b - a <= 60 and l[b] < l[a] \
                     and not np.isnan(rsi[a]) and rsi[a] < 40 and rsi[b] > rsi[a] + 2 and c[t] > o[t]:
                 out["rsi_divergence"][t] = True
+
+            # hidden bullish: uptrend, higher low in price, lower low in RSI
+            if t == b + PIVOT_K and 5 <= b - a <= 60 and l[b] > l[a] and not np.isnan(s200[t]) and c[t] > s200[t] \
+                    and not np.isnan(rsi[a]) and rsi[b] < rsi[a] - 3 and c[t] > o[t]:
+                out["hidden_bull_div"][t] = True
+        if len(KH) >= 2:
+            a, b = KH[-2], KH[-1]
+            if t == b + PIVOT_K and 5 <= b - a <= 60 and not np.isnan(rsi[a]):
+                if h[b] > h[a] and rsi[a] > 60 and rsi[b] < rsi[a] - 3 and c[t] < o[t]:
+                    out["bear_div"][t] = True
+                if h[b] < h[a] and not np.isnan(s200[t]) and c[t] < s200[t] and rsi[b] > rsi[a] + 3 and c[t] < o[t]:
+                    out["hidden_bear_div"][t] = True
+
+        # ---- bearish breakdowns (gate: close below the last 5 bars' lows)
+        if c[t] < lo5[t]:
+            def down_cross(level, level_prev=None):
+                return c[t] < level and c[t - 1] >= (level if level_prev is None else level_prev)
+            if len(KH) >= 2:
+                a, b = KH[-2], KH[-1]
+                if 10 <= b - a <= 120 and t - b <= 40 and abs(h[b] - h[a]) / h[a] <= 0.03:
+                    neck = l[a:b + 1].min()
+                    if neck <= 0.95 * max(h[a], h[b]) and down_cross(neck):
+                        out["double_top"][t] = True
+            if len(KH) >= 3:
+                a, b, d = KH[-3], KH[-2], KH[-1]
+                hv = [h[a], h[b], h[d]]
+                if 20 <= d - a <= 250 and t - d <= 40 and (max(hv) - min(hv)) / max(hv) <= 0.04 and min(b - a, d - b) >= 5:
+                    neck = l[a:d + 1].min()
+                    if neck <= 0.94 * max(hv) and down_cross(neck):
+                        out["triple_top"][t] = True
+                ls_, hd, rs = h[a], h[b], h[d]
+                if (5 <= b - a <= 80 and 5 <= d - b <= 80 and t - d <= 30 and hd > 1.03 * max(ls_, rs)
+                        and abs(ls_ - rs) / max(ls_, rs) <= 0.06):
+                    p1 = a + int(np.argmin(l[a:b + 1])); p2 = b + int(np.argmin(l[b:d + 1]))
+                    if p2 > p1:
+                        nt, np_ = _line(p1, l[p1], p2, l[p2], t), _line(p1, l[p1], p2, l[p2], t - 1)
+                        if down_cross(nt, np_) and nt < 0.96 * hd:
+                            out["head_shoulders"][t] = True
 
         if not (c[t] > hi5[t]):      # no breakout today -> skip the rest
             continue
@@ -403,10 +535,13 @@ def chart_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
                 sh = (h[h2] - h[h1]) / h[h1] / (h2 - h1)       # % slope per bar
                 sl = (l[l2] - l[l1]) / l[l1] / (l2 - l1)
                 if cross(up_t, up_p) and t - h2 <= 40:
+                    in_up = not np.isnan(s200[t]) and c[t] > s200[t]
                     if sh < 0 and sl < 0 and sh < sl * 1.2:
-                        out["falling_wedge"][t] = True            # both falling, highs falling faster
+                        out["wedge_cont" if in_up else "falling_wedge"][t] = True   # both falling, highs faster
                     elif sh < -0.0005 and sl > 0.0005:
                         out["sym_triangle"][t] = True             # lower highs + higher lows
+                    elif sh < -0.0003 and sl < -0.0003 and 0.7 <= sh / sl <= 1.4:
+                        out["channel_breakout"][t] = True         # parallel falling channel
             # descending trendline across 3 swing highs (each lower), broken upward
             if len(KH) >= 3:
                 a, b, d = KH[-3], KH[-2], KH[-1]
@@ -480,6 +615,26 @@ def chart_patterns(df: pd.DataFrame) -> dict[str, pd.Series]:
                         and cross(h[hs[-1]]) and v[t] > 1.2 * vol20[t]:
                     out["vcp"][t] = True
 
+        # ---- Ascending base: three 8-25% pullbacks with higher lows, break above the last high
+        if len(KH) >= 3:
+            hs = KH[-3:]
+            if 40 <= t - hs[0] <= 110 and t - hs[-1] <= 25:
+                lows_ = []
+                for j, x in enumerate(hs):
+                    end = hs[j + 1] if j + 1 < len(hs) else t
+                    lows_.append(l[x:end].min() if end > x else np.nan)
+                depths = [(h[x] - lw) / h[x] for x, lw in zip(hs, lows_)]
+                if all(0.08 <= d_ <= 0.25 for d_ in depths) and lows_[0] < lows_[1] < lows_[2] \
+                        and h[hs[0]] < h[hs[1]] * 1.03 and cross(max(h[x] for x in hs)):
+                    out["asc_base"][t] = True
+        # ---- High tight flag: 90%+ in <= 40 bars into a swing high, 10-25% pullback, breakout
+        if KH:
+            i = KH[-1]
+            if 8 <= t - i <= 30 and i >= 40 and h[i] >= 1.9 * l[i - 40:i].min():
+                pb = l[i:t].min()
+                if 0.75 * h[i] <= pb <= 0.92 * h[i] and cross(h[i:t].max(), h[i:t - 1].max() if t - 1 > i else h[i]):
+                    out["high_tight_flag"][t] = True
+
     idx = df.index
     res = {k: pd.Series(a, idx) for k, a in out.items()}
     res["golden_cross"] = (df["SMA50"] > df["SMA200"]) & (df["SMA50"].shift(1) <= df["SMA200"].shift(1))
@@ -493,15 +648,17 @@ def detect_all(df: pd.DataFrame) -> dict[str, pd.Series]:
     p = {}
     p.update(candle_patterns(df))
     p.update(price_action(df))
+    p.update(base_patterns(df))
     p.update(chart_patterns(df))
     return {k: v.fillna(False).astype(bool) for k, v in p.items()}
 
 
 # ---------------------------------------------------------------- backtest
-def backtest(df: pd.DataFrame, sig: pd.Series) -> list[float]:
+def backtest(df: pd.DataFrame, sig: pd.Series, short: bool = False) -> list[float]:
     """R-multiple of each historical trade. Entry next day's open,
     stop 1.5 ATR, target 3 ATR (2R), else exit at close after HORIZON days.
-    If stop and target are touched the same day, the stop is assumed."""
+    If stop and target are touched the same day, the stop is assumed.
+    short=True mirrors this for bearish patterns ("did the price fall?")."""
     o, h, l, c, atr = (df[x].to_numpy() for x in ("Open", "High", "Low", "Close", "ATR"))
     n = len(df)
     hits = np.flatnonzero(sig.to_numpy())
@@ -511,15 +668,16 @@ def backtest(df: pd.DataFrame, sig: pd.Series) -> list[float]:
             continue
         last = t
         entry, risk = o[t + 1], STOP_ATR * atr[t]
-        stop, target = entry - risk, entry + TARGET_ATR * atr[t]
+        sgn = -1 if short else 1
+        stop, target = entry - sgn * risk, entry + sgn * TARGET_ATR * atr[t]
         r = None
         for j in range(t + 1, t + 1 + HORIZON):
-            if l[j] <= stop:
+            if (h[j] >= stop) if short else (l[j] <= stop):
                 r = -1.0; break
-            if h[j] >= target:
+            if (l[j] <= target) if short else (h[j] >= target):
                 r = TARGET_ATR / STOP_ATR; break
         if r is None:
-            r = (c[t + HORIZON] - entry) / risk
+            r = sgn * (c[t + HORIZON] - entry) / risk
         res.append(float(r))
     return res
 
@@ -538,7 +696,7 @@ def quality(stats: dict) -> float:
     return max(0.0, min(100.0, 50 + (stats["win"] - 50) + stats["avgR"] * 40))
 
 
-def score_stock(active: list[dict], last) -> tuple[int, str]:
+def score_stock(active: list[dict], last, warnings: list[dict] | None = None) -> tuple[int, str]:
     if not active:
         return 0, "NONE"
     qs = sorted((a["quality"] for a in active), reverse=True)
@@ -551,9 +709,12 @@ def score_stock(active: list[dict], last) -> tuple[int, str]:
         s += 4
     if last["RSI"] > 75:
         s -= 10   # stretched
+    strong_warn = [w for w in (warnings or []) if w["quality"] >= 55]
+    if strong_warn:
+        s -= 8 + min(12, 4 * (len(strong_warn) - 1))   # a reliable bearish pattern is active too
     s = int(round(max(0, min(100, s))))
     # A label needs real historical edge in the best pattern, not just trend bonuses.
-    if s >= 78 and qs[0] >= 65:
+    if s >= 78 and qs[0] >= 65 and not strong_warn:
         label = "STRONG BUY"
     elif s >= 62 and qs[0] >= 55:
         label = "BUY"
@@ -572,7 +733,7 @@ def analyse_stock(t: str, df: pd.DataFrame, recompute: bool, cached: dict | None
     if recompute:
         work = add_indicators(df.copy())
         pats = detect_all(work)
-        rs = {k: backtest(work, s) for k, s in pats.items()}
+        rs = {k: backtest(work, s, short=k in BEAR) for k, s in pats.items()}
         stats = {k: summarize(v) for k, v in rs.items()}
     else:  # live: only re-detect on the recent tail, reuse 15-year stats
         work = add_indicators(df.iloc[-LIVE_TAIL:].copy())
@@ -710,8 +871,9 @@ def main() -> None:
             active.append({"key": k, "name": label, "category": cat, "date": fdate, "today": bool(today),
                            "n": use["n"], "win": use["win"], "avgR": use["avgR"], "source": src,
                            "quality": round(quality(use), 1)})
-        active.sort(key=lambda a: -a["quality"])
-        score, label = score_stock(active, last)
+        warnings = sorted((a for a in active if a["key"] in BEAR), key=lambda a: -a["quality"])
+        active = sorted((a for a in active if a["key"] not in BEAR), key=lambda a: -a["quality"])
+        score, label = score_stock(active, last, warnings)
         sym = t.replace(".NS", "")
         stocks_out.append({
             "symbol": sym, "name": universe.get(t, sym), "ticker": t,
@@ -723,7 +885,7 @@ def main() -> None:
             "trend": ("Uptrend" if last["SMA50"] > last["SMA200"] and last["Close"] > last["SMA50"]
                       else "Downtrend" if last["SMA50"] < last["SMA200"] and last["Close"] < last["SMA50"]
                       else "Sideways"),
-            "score": score, "label": label, "active": active,
+            "score": score, "label": label, "active": active, "warnings": warnings,
             "stop": r(last["Close"] - STOP_ATR * last["ATR"]), "target": r(last["Close"] + TARGET_ATR * last["ATR"]),
             "years": light["years"], "ret": light["ret"],
             "hi52": r(light["hi52"]), "lo52": r(light["lo52"]),
@@ -756,7 +918,8 @@ def main() -> None:
         "stats_date": now.date().isoformat() if recompute else cache.get("date"),
         "settings": {"years": YEARS, "horizon": HORIZON, "stop_atr": STOP_ATR, "target_atr": TARGET_ATR,
                      "active_bars": ACTIVE_BARS, "min_samples": MIN_SAMPLES},
-        "patterns": [{"key": k, "name": v[0], "category": v[1], "desc": v[2], **pooled_stats[k]}
+        "patterns": [{"key": k, "name": v[0], "category": v[1], "desc": v[2], "dir": "bear" if k in BEAR else "bull",
+                      **pooled_stats[k]}
                      for k, v in PATTERNS.items()],
         "fund_rules": [{"key": k, "label": v[0], "required": True} for k, v in RULES.items()]
                       + [{"key": k, "label": v[0], "required": False} for k, v in BONUS.items()],
