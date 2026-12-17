@@ -45,6 +45,12 @@ Swing highs/lows are only used once confirmed, and every chart pattern fires on 
 - Options paper trading with live P&L; exits go to the Journal.
 - Lot sizes: NIFTY 65, BANKNIFTY 30 (from January 2026). NIFTY weekly expiry Tuesday; NIFTY/BANKNIFTY monthly on the last Tuesday.
 
+**6. Investors & big deals**
+- Company page → **Investors & deals**: promoter/public split, promoter pledge, every shareholder with 1% or more (from the latest NSE shareholding pattern), and the last 12 months of NSE bulk and block deals with buyer/seller, shares, price, value and % of equity.
+- **Investors** page: famous investors (Jhunjhunwala family, Ashish Kacholia, Vijay Kedia, Dolly Khanna, Mukul Agrawal, Radhakishan Damani, Sunil Singhania, Porinju Veliyath and more) with their ≥1% holdings and recent bulk/block buys and sells; most-bought / most-sold stocks; a filterable bulk/block deal feed.
+- Screener filters: "⭐ Famous investor holds / bought", "bought in last 90 days", "bulk/block buying".
+- Edit the investor list in `scanner/investors.json` (names as they appear in NSE filings). Matching is by name, so a similar name can occasionally be someone else. Holdings under 1% are not disclosed by companies, so they cannot be shown.
+
 Paper trades and the journal are stored **in your browser** (GitHub Pages has no server). Use Journal → Backup to keep a copy or move to another device.
 
 **⭐ Multibagger pick** = passes every required fundamental rule **and** has a technical BUY/STRONG BUY. The dashboard shows this list by default. You can also filter by market cap (small/mid/large, or the ₹500–20,000 Cr "multibagger zone"), liquidity, pattern type and 200-SMA.

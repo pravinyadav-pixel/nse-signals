@@ -851,6 +851,27 @@ def main() -> None:
             fund = json.load(f)
     from fundamentals import RULES, BONUS
 
+    # ---- ownership: bulk/block deals + shareholding (cache filled by holdings.py)
+    def _load(path, default):
+        try:
+            with open(path) as f:
+                return json.load(f)
+        except (OSError, ValueError):
+            return default
+    deals_all = _load(os.path.join(CACHE_DIR, "deals.json"), [])
+    shp = _load(os.path.join(CACHE_DIR, "shp.json"), {})
+    ace_map = {k: v for k, v in _load(os.path.join(ROOT, "scanner", "investors.json"), {}).items() if not k.startswith("_")}
+    def ace_of(name: str):
+        u = (name or "").upper()
+        return next((disp for disp, frags in ace_map.items() if any(f in u for f in frags)), None)
+    d365 = (now.date() - dt.timedelta(days=365)).isoformat()
+    d90 = (now.date() - dt.timedelta(days=90)).isoformat()
+    deals_by: dict[str, list] = {}
+    for dd in deals_all:
+        if dd[0] >= d365:
+            deals_by.setdefault(dd[1], []).append(dd)
+    aces: dict[str, dict] = {}
+
     stocks_out = []
     for t, light in lights.items():
         stats, last = per_stats[t], light["last"]
@@ -901,11 +922,39 @@ def main() -> None:
                 "peg", "mcap_cr", "sales_cr", "profit_cr", "quarter", "basis", "turnaround",
                 "checks", "pass", "score", "complete", "fetched")}
         stocks_out[-1]["pick"] = bool(fd and fd.get("pass") and label in ("BUY", "STRONG BUY"))
+        # ownership
+        sh = shp.get(sym) or {}
+        mcap = (fd or {}).get("mcap_cr")
+        shares = mcap * 1e7 / last["Close"] if mcap and last["Close"] else None
+        dl = sorted(deals_by.get(sym, []), key=lambda x: x[0], reverse=True)
+        deals_out = [[x[0], x[2], x[3], x[4], x[5], x[6], ace_of(x[2]), r(x[4] / shares * 100, 3) if shares else None] for x in dl[:60]]
+        holders = [{**h, "ace": ace_of(h["name"])} for h in (sh.get("holders") or [])]
+        inv = {}
+        if sh.get("date"):
+            inv.update({"date": sh["date"], "promoter": sh.get("promoter"), "public": sh.get("public"), "pledge": sh.get("pledge")})
+        ace_hold = sorted({h["ace"] for h in holders if h["ace"]})
+        ace_buy = sorted({x[6] for x in deals_out if x[6] and x[2] == "B" and x[0] >= d90})
+        if ace_hold: inv["aceHold"] = ace_hold
+        if ace_buy: inv["aceBuy90"] = ace_buy
+        b90 = [x for x in deals_out if x[0] >= d90]
+        if b90:
+            inv["buy90"] = sum(1 for x in b90 if x[2] == "B"); inv["sell90"] = sum(1 for x in b90 if x[2] == "S")
+        if inv:
+            stocks_out[-1]["inv"] = inv
+        for h in holders:
+            if h["ace"]:
+                aces.setdefault(h["ace"], {"holdings": [], "deals": []})["holdings"].append(
+                    {"sym": sym, "name": universe.get(t, sym), "pct": h["pct"], "date": sh.get("date"), "label": label, "pick": stocks_out[-1]["pick"]})
+        for x in deals_out:
+            if x[6]:
+                aces.setdefault(x[6], {"holdings": [], "deals": []})["deals"].append(
+                    {"date": x[0], "sym": sym, "side": x[2], "qty": x[3], "price": x[4], "kind": x[5], "pctEq": x[7], "client": x[1]})
         company = None
         if fd and "checks" in fd:
             company = {k: fd.get(k) for k in ("profile", "q_series", "a_series", "profit_w", "sales_w",
                                                "margin", "margin_prev", "pe", "peg", "roce", "ocf", "fetched")}
         chart = {"symbol": sym, "name": universe.get(t, sym), "provisional": provisional, **light["chart"],
+                 "own": {"holders": holders, "deals": deals_out, **({k: inv.get(k) for k in ("date", "promoter", "public", "pledge")} if inv.get("date") else {})},
                  "company": company,
                  "stats": [{"key": k, "name": PATTERNS[k][0], "category": PATTERNS[k][1],
                             **stats.get(k, {"n": 0, "win": None, "avgR": None})} for k in PATTERNS]}
@@ -913,6 +962,14 @@ def main() -> None:
             json.dump(chart, f, separators=(",", ":"))
 
     stocks_out.sort(key=lambda s: (not s["pick"], -s["score"], s["symbol"]))
+    names = {s["symbol"]: s["name"] for s in stocks_out}
+    d60 = (now.date() - dt.timedelta(days=60)).isoformat()
+    feed = [[x[0], x[1], x[2], x[3], x[4], x[5], x[6], ace_of(x[2])] for x in sorted(deals_all, key=lambda z: z[0], reverse=True) if x[0] >= d60][:6000]
+    with open(os.path.join(OUT_DIR, "investors.json"), "w") as f:
+        json.dump({"updated": now.isoformat(timespec="seconds"), "aces": aces, "feed": feed, "names": {x[1]: names.get(x[1], x[1]) for x in feed},
+                   "coverage": {"deals": len(deals_all), "dealsFrom": deals_all[0][0] if deals_all else None,
+                                "shp": sum(1 for v in shp.values() if v.get("date")), "shpNamed": sum(1 for v in shp.values() if v.get("holders"))}},
+                  f, separators=(",", ":"))
     out = {
         "generated_at": now.isoformat(timespec="seconds"), "market_status": status, "mode": mode,
         "stats_date": now.date().isoformat() if recompute else cache.get("date"),

@@ -1,0 +1,110 @@
+{
+ "_help": "Famous investors to highlight. Key = name shown on the dashboard; value = name fragments as they appear in NSE filings / bulk deals (upper case). Add or remove freely.",
+ "Rakesh Jhunjhunwala family": [
+  "RAKESH JHUNJHUNWALA",
+  "REKHA JHUNJHUNWALA",
+  "RARE ENTERPRISES",
+  "RARE EQUITY"
+ ],
+ "Ashish Kacholia": [
+  "ASHISH KACHOLIA",
+  "ASHISH RAMESHCHANDRA KACHOLIA",
+  "BENGAL FINANCE AND INVESTMENT"
+ ],
+ "Vijay Kedia": [
+  "VIJAY KISHANLAL KEDIA",
+  "VIJAY KEDIA",
+  "KEDIA SECURITIES"
+ ],
+ "Dolly Khanna": [
+  "DOLLY KHANNA",
+  "DOLLY RAJIV KHANNA"
+ ],
+ "Mukul Agrawal": [
+  "MUKUL MAHAVIR AGRAWAL",
+  "MUKUL AGRAWAL",
+  "MUKUL MAHAVIR PRASAD AGRAWAL",
+  "PARAM CAPITAL"
+ ],
+ "Radhakishan Damani": [
+  "RADHAKISHAN DAMANI",
+  "RADHAKISHAN SHIVKISHAN DAMANI",
+  "DERIVE TRADING",
+  "BRIGHT STAR INVESTMENTS"
+ ],
+ "Ramesh Damani": [
+  "RAMESH SHRICHAND DAMANI",
+  "RAMESH DAMANI"
+ ],
+ "Sunil Singhania (Abakkus)": [
+  "SUNIL SINGHANIA",
+  "ABAKKUS"
+ ],
+ "Porinju Veliyath": [
+  "PORINJU",
+  "EQUITY INTELLIGENCE INDIA"
+ ],
+ "Anil Kumar Goel": [
+  "ANIL KUMAR GOEL",
+  "SEEMA GOEL"
+ ],
+ "Ashish Dhawan": [
+  "ASHISH DHAWAN"
+ ],
+ "Akash Bhanshali": [
+  "AKASH BHANSHALI"
+ ],
+ "Madhusudan Kela": [
+  "MADHUSUDAN KELA",
+  "MADHUSUDAN MURLIDHAR KELA",
+  "SINGULARITY"
+ ],
+ "Nemish Shah": [
+  "NEMISH SHAH",
+  "NEMISH S SHAH"
+ ],
+ "Basant Maheshwari": [
+  "BASANT MAHESHWARI"
+ ],
+ "Satpal Khattar": [
+  "SATPAL KHATTAR"
+ ],
+ "Hitesh Ramji Javeri": [
+  "HITESH RAMJI JAVERI"
+ ],
+ "Ajay Upadhyaya": [
+  "AJAY UPADHYAYA"
+ ],
+ "Sanjiv Dhireshbhai Shah": [
+  "SANJIV DHIRESHBHAI SHAH"
+ ],
+ "Vanaja Sundar Iyer": [
+  "VANAJA SUNDAR IYER"
+ ],
+ "Shivani Tejas Trivedi": [
+  "SHIVANI TEJAS TRIVEDI"
+ ],
+ "Ananth Nag (Malabar)": [
+  "MALABAR INDIA FUND",
+  "MALABAR VALUE FUND"
+ ],
+ "Siddharth Bhaiya (Aequitas)": [
+  "AEQUITAS"
+ ],
+ "Kenneth Andrade (Old Bridge)": [
+  "OLD BRIDGE"
+ ],
+ "Raamdeo Agrawal / Motilal Oswal": [
+  "RAAMDEO AGRAWAL",
+  "RAAMDEO RAMGOPAL AGRAWAL"
+ ],
+ "Nalanda Capital": [
+  "NALANDA INDIA"
+ ],
+ "Government of Singapore / GIC": [
+  "GOVERNMENT OF SINGAPORE"
+ ],
+ "LIC": [
+  "LIFE INSURANCE CORPORATION OF INDIA"
+ ]
+}

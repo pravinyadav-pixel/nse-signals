@@ -29,6 +29,7 @@ env:
   UNIVERSE: nse                 # nse = every NSE-listed equity, file = scanner/symbols.txt
   LIVE_MIN_TURNOVER_CR: "0"     # live mode: refresh only stocks trading >= this many ₹ Cr/day (0 = all)
   FUND_MAX: "700"               # fundamentals refreshed per eod run (stalest first)
+  SHP_MAX: "300"                # shareholding patterns refreshed per eod run
 
 jobs:
   build-and-deploy:
@@ -78,6 +79,7 @@ jobs:
         run: |
           if [ ! -f cache/fundamentals.json ]; then FUND_MAX=5000; fi
           python scanner/fundamentals.py --max "$FUND_MAX"
+          python scanner/holdings.py --max "$SHP_MAX" || echo "holdings step failed - continuing"
           python scanner/scan.py --mode rescore   # re-score with fresh fundamentals (no download)
 
       - name: Save data cache

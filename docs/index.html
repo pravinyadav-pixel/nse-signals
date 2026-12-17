@@ -175,7 +175,7 @@ tbody tr:last-child td{border-bottom:0}
 .db{flex:1;overflow:auto;padding:22px 26px 40px}
 .pane{display:none}.pane.on{display:block}
 .grid{display:grid;gap:14px}
-.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:1fr 1fr}.grid>*{min-width:0}.g3{grid-template-columns:repeat(3,1fr)}
 @media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
 .card h3{margin:0 0 12px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;font-weight:700}
@@ -231,6 +231,7 @@ svg text{font-family:Inter,system-ui,sans-serif}
     <a href="#screener" data-page="screener" class="on">Screener</a>
     <a href="#paper" data-page="paper">Paper trading</a>
     <a href="#backtest" data-page="backtest">Backtest</a>
+    <a href="#investors" data-page="investors">Investors</a>
     <a href="#deriv" data-page="deriv">Derivatives</a>
     <a href="#journal" data-page="journal">Journal</a>
     <a href="#patterns" data-page="patterns">Patterns</a>
@@ -288,6 +289,7 @@ svg text{font-family:Inter,system-ui,sans-serif}
         <option value="">All pattern types</option>
         <option>Chart Pattern</option><option>Base Breakout</option><option>Candlestick</option><option>Price Action</option><option>Divergence</option>
         <option value="warn">⚠ Has bearish warning</option><option value="nowarn">No bearish warning</option>
+        <option value="ace">⭐ Famous investor holds / bought</option><option value="acebuy">⭐ Famous investor bought (90 days)</option><option value="bulkbuy">Bulk/block buying (90 days)</option>
       </select>
       <select id="f-pat"><option value="">Any pattern</option></select>
       <label class="chk"><input type="checkbox" id="f-up"> Above 200-day average</label>
@@ -318,13 +320,14 @@ svg text{font-family:Inter,system-ui,sans-serif}
  </section>
  <section class="page" id="page-paper"></section>
  <section class="page" id="page-backtest"></section>
+ <section class="page" id="page-investors"></section>
  <section class="page" id="page-deriv"></section>
  <section class="page" id="page-journal"></section>
  <section class="page" id="page-patterns"></section>
 </main>
 <nav class="mnav" id="mnav">
   <a href="#screener" data-page="screener" class="on">Screener</a><a href="#paper" data-page="paper">Paper</a>
-  <a href="#backtest" data-page="backtest">Backtest</a><a href="#deriv" data-page="deriv">F&amp;O</a><a href="#journal" data-page="journal">Journal</a><a href="#patterns" data-page="patterns">Patterns</a>
+  <a href="#backtest" data-page="backtest">Backtest</a><a href="#investors" data-page="investors">Investors</a><a href="#deriv" data-page="deriv">F&amp;O</a><a href="#journal" data-page="journal">Journal</a><a href="#patterns" data-page="patterns">Patterns</a>
 </nav>
 
 <div class="scrim ins" id="iscrim"></div>
@@ -353,6 +356,7 @@ svg text{font-family:Inter,system-ui,sans-serif}
     <div class="tabs" id="dtabs">
       <button class="tab on" data-p="ov">Overview</button>
       <button class="tab" data-p="fin">Financials &amp; profit</button>
+      <button class="tab" data-p="own">Investors &amp; deals</button>
       <button class="tab" data-p="ret">Returns</button>
       <button class="tab" data-p="ch">Chart</button>
       <button class="tab" data-p="tech">Technical backtest</button>
@@ -361,6 +365,7 @@ svg text{font-family:Inter,system-ui,sans-serif}
   <div class="db">
     <div class="pane on" id="p-ov"></div>
     <div class="pane" id="p-fin"></div>
+    <div class="pane" id="p-own"></div>
     <div class="pane" id="p-ret"></div>
     <div class="pane" id="p-ch">
       <div class="card">
@@ -490,7 +495,11 @@ function filtered() {
     const W = s.warnings || [];
     if (cat === "warn" && !W.length) return false;
     if (cat === "nowarn" && W.length) return false;
-    if (cat && cat !== "warn" && cat !== "nowarn" && !s.active.some(a => a.category === cat)) return false;
+    const IV = s.inv || {};
+    if (cat === "ace" && !((IV.aceHold || []).length || (IV.aceBuy90 || []).length)) return false;
+    if (cat === "acebuy" && !(IV.aceBuy90 || []).length) return false;
+    if (cat === "bulkbuy" && !(IV.buy90 > (IV.sell90 || 0))) return false;
+    if (cat && !["warn", "nowarn", "ace", "acebuy", "bulkbuy"].includes(cat) && !s.active.some(a => a.category === cat)) return false;
     const pk = $("#f-pat").value;
     if (pk && !s.active.some(a => a.key === pk) && !W.some(a => a.key === pk)) return false;
     if (up && !s.above200) return false;
@@ -502,6 +511,10 @@ function filtered() {
   });
 }
 
+function aceTag(s) {
+  const iv = s.inv || {}, n = [...new Set([...(iv.aceBuy90 || []), ...(iv.aceHold || [])])];
+  return n.length ? ` <span class="tag" style="background:#f4b7401a;color:var(--gold2)" title="${esc(n.join(", "))}${(iv.aceBuy90 || []).length ? " · bought in last 90 days" : ""}">⭐ ${esc(n[0].split(" ")[0])}${n.length > 1 ? " +" + (n.length - 1) : ""}${(iv.aceBuy90 || []).length ? " ↑" : ""}</span>` : "";
+}
 function ring(f) {
   if (!f) return '<span class="muted" title="Fundamentals not loaded yet">–</span>';
   const c = f.pass ? "var(--gold)" : f.score >= 60 ? "var(--blue)" : "#4b5869";
@@ -528,7 +541,7 @@ function renderTable() {
     return `<tr data-s="${esc(s.symbol)}">
       <td class="rank">${i + 1}</td>
       <td><div class="sym">${s.pick ? '<span class="badge b-PICK">⭐ PICK</span>' : ""}${esc(s.symbol)}${s.provisional ? '<span class="live" title="Live: today&#39;s candle is still forming"></span>' : ""}</div>
-          <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div>${s.sector ? `<span class="tag">${esc(s.sector)}</span>` : ""}</td>
+          <div class="nm" title="${esc(s.name)}">${esc(s.name)}</div>${s.sector ? `<span class="tag">${esc(s.sector)}</span>` : ""}${aceTag(s)}</td>
       <td class="r num">${fmt(s.close)}<div class="chg">${pct(s.chg, 2)}</div></td>
       <td class="r num">${pct(s.r1y)}</td>
       <td>${ring(s.fund)}</td>
@@ -570,6 +583,11 @@ function prosCons(s, c) {
   const best = s.active[0];
   if (best && best.win >= 45 && best.avgR > 0.1) pros.push(`${esc(best.name)} signal active; it worked in <b>${fmt(best.win, 0)}%</b> of ${best.n} past trades (avg ${fmt(best.avgR)}R).`);
   (s.warnings || []).slice(0, 3).forEach(w => cons.push(`Bearish <b>${esc(w.name)}</b> pattern active (${w.date}); on past occurrences the price fell ${fmt(w.win, 0)}% of the time.`));
+  const iv = s.inv || {};
+  (iv.aceHold || []).forEach(n => pros.push(`⭐ <b>${esc(n)}</b> holds 1% or more (latest shareholding).`));
+  (iv.aceBuy90 || []).forEach(n => pros.push(`⭐ <b>${esc(n)}</b> bought in a bulk/block deal in the last 90 days.`));
+  if (iv.pledge > 20) cons.push(`Promoters have pledged <b>${fmt(iv.pledge, 1)}%</b> of their shares.`);
+  if (iv.sell90 >= 3 && !(iv.buy90 > iv.sell90)) cons.push(`${iv.sell90} bulk/block sell deals in the last 90 days.`);
   if (s.turnover != null && s.turnover < 1) cons.push(`Thinly traded: about ₹${fmt(s.turnover, 2)} Cr a day, so prices can be volatile and hard to exit.`);
   if (p.beta > 1.4) cons.push(`More volatile than the market (beta ${fmt(p.beta)}).`);
   if (!s.fund) cons.push("Fundamentals not loaded yet for this stock.");
@@ -661,6 +679,31 @@ function renderFin(s, c) {
      <div class="grid g2" style="margin-top:14px">${bars(c.a_series || [], 2, "#f4b740", "Yearly net profit")}${bars(c.a_series || [], 1, "#a98bff", "Yearly sales")}</div>`;
 }
 
+function renderOwn(s, o) {
+  const el = $("#p-own");
+  if (!o || (!o.date && !(o.deals || []).length && !(o.holders || []).length)) {
+    el.innerHTML = '<div class="card muted">Shareholding and bulk/block deals for this stock have not been loaded yet. About 300 companies are fetched from NSE per run, liquid and fundamentally strong ones first.</div>'; return;
+  }
+  const H = o.holders || [], D = o.deals || [];
+  const cats = {}; H.forEach(h => cats[h.cat] = (cats[h.cat] || 0) + h.pct);
+  const bar = o.promoter != null ? `<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0">
+      <div style="width:${o.promoter}%;background:#f4b740" title="Promoter ${fmt(o.promoter, 2)}%"></div><div style="flex:1;background:#5aa9ff" title="Public ${fmt(o.public, 2)}%"></div></div>
+      <div class="meta"><span style="color:#f4b740">■</span> Promoter & group <b>${fmt(o.promoter, 2)}%</b> &nbsp; <span style="color:#5aa9ff">■</span> Public (FII, DII, retail…) <b>${fmt(o.public, 2)}%</b></div>` : "";
+  const hrow = h => `<tr><td>${h.ace ? `<span class="gold">⭐ ${esc(h.ace)}</span><div class="meta" style="font-size:11px">${esc(h.name)}</div>` : esc(h.name)}</td><td><span class="tag" style="margin:0">${esc(h.cat)}</span></td><td class="r num"><b>${fmt(h.pct, 2)}%</b></td></tr>`;
+  const drow = d => `<tr><td>${d[0]}</td><td>${d[6] ? `<span class="gold">⭐ ${esc(d[6])}</span><div class="meta" style="font-size:11px">${esc(d[1])}</div>` : esc(d[1])}</td>
+    <td><span class="badge ${d[2] === "B" ? "b-BUY" : "b-WATCH"}" style="${d[2] === "S" ? "color:#ffb3ad;background:#f0564a14;box-shadow:inset 0 0 0 1px #f0564a44" : ""}">${d[2] === "B" ? "BUY" : "SELL"}</span> <span class="meta" style="font-size:11px">${d[5]}</span></td>
+    <td class="r num">${Number(d[3]).toLocaleString("en-IN")}</td><td class="r num">₹${fmt(d[4])}</td><td class="r num">${cr(d[3] * d[4] / 1e7)}</td><td class="r num">${d[7] == null ? "–" : fmt(d[7], 2) + "%"}</td></tr>`;
+  el.innerHTML = `<div class="grid g2">
+    <div class="card"><h3>Shareholding ${o.date ? "· quarter ended " + o.date : ""}</h3>${bar}
+      ${o.pledge != null ? `<div class="note">Promoter shares pledged: <b class="${o.pledge > 20 ? "down" : o.pledge > 0 ? "" : "up"}">${fmt(o.pledge, 2)}%</b>${o.pledge > 20 ? " — high pledging is a risk: lenders can sell if the price falls" : ""}</div>` : ""}
+      <h3 style="margin-top:16px">Shareholders with 1% or more</h3>
+      ${H.length ? `<div style="max-height:360px;overflow:auto"><table class="wtbl"><thead><tr><th>Name</th><th>Category</th><th class="r">Holding</th></tr></thead><tbody>${H.map(hrow).join("")}</tbody></table></div>` : '<div class="muted">No named holder data yet.</div>'}
+      <div class="note">From the company's latest shareholding pattern filed with NSE. SEBI requires names only for holders of 1% or more, so smaller stakes are not visible.</div></div>
+    <div class="card"><h3>Bulk & block deals · last 12 months (${D.length})</h3>
+      ${D.length ? `<div style="max-height:520px;overflow:auto"><table class="wtbl"><thead><tr><th>Date</th><th>Buyer / seller</th><th>Side</th><th class="r">Shares</th><th class="r">Price</th><th class="r">Value</th><th class="r">% equity</th></tr></thead><tbody>${D.map(drow).join("")}</tbody></table></div>` : '<div class="muted">No bulk or block deals in the last 12 months.</div>'}
+      <div class="note">Bulk deal = one client trades over 0.5% of the company's shares in a day; block deal = a single large trade in the block window. Source: NSE. % equity is estimated from market cap. ⭐ = investor on the famous-investor list (matched by name).</div></div></div>`;
+}
+
 function renderRet(s) {
   const r = s.ret || {}, keys = [["1w", "1 week"], ["1m", "1 month"], ["3m", "3 months"], ["6m", "6 months"], ["1y", "1 year"], ["2y", "2 years"], ["3y", "3 years"], ["5y", "5 years"], ["10y", "10 years"], ["all", "Since " + (r.all_since || "start")]];
   $("#p-ret").innerHTML = `<div class="ret-grid">${keys.map(([k, n]) => {
@@ -717,7 +760,7 @@ async function openStock(sym, refresh) {
     chartData = await r.json();
   } catch (e) { chartData = null; }
   const c = chartData ? chartData.company : null;
-  renderOverview(s, c); renderFin(s, c); renderRet(s); renderTech(s);
+  renderOverview(s, c); renderFin(s, c); renderOwn(s, chartData ? chartData.own : null); renderRet(s); renderTech(s);
   if ($("#p-ch").classList.contains("on")) drawChart(s);
 }
 function closeDrawer() { $("#drawer").classList.remove("on"); $("#scrim").classList.remove("on"); cur = null; }
@@ -911,6 +954,7 @@ function showPage(pg) {
   if (pg === "patterns") renderLibrary();
   if (window.Trading) Trading.show(pg);
   if (window.Deriv) Deriv.show(pg);
+  if (window.Investors) Investors.show(pg);
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => showPage(location.hash.slice(1)));
@@ -978,5 +1022,6 @@ showPage(location.hash.slice(1) || "screener");
 </script>
 <script src="trading.js"></script>
 <script src="deriv.js"></script>
+<script src="investors.js"></script>
 </body>
 </html>
