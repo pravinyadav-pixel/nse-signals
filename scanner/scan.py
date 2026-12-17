@@ -634,8 +634,14 @@ def main() -> None:
     now = dt.datetime.now(IST)
     status = market_status(now)
     mode = args.mode if args.mode != "auto" else ("live" if status == "open" else "eod")
-    if mode in ("live", "rescore") and not os.path.exists(STATS_FILE):
-        mode = "eod"   # no cached backtest yet
+    if mode in ("live", "rescore"):
+        try:
+            with open(STATS_FILE) as f:
+                missing = set(PATTERNS) - set(json.load(f).get("pooled", {}))
+        except (OSError, ValueError):
+            missing = {"no cache"}
+        if missing:
+            mode = "eod"   # no cached backtest yet, or new patterns were added -> re-run the backtest
     print(f"Mode {mode} | market {status} | {now:%Y-%m-%d %H:%M} IST")
 
     universe = load_universe(args.universe)
