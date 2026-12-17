@@ -26,7 +26,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE_DIR = os.path.join(ROOT, "cache")
 FUND_FILE = os.path.join(CACHE_DIR, "fundamentals.json")
 UNIVERSE_FILE = os.path.join(CACHE_DIR, "universe.json")
-STALE_DAYS = 7
+STALE_DAYS = 7         # refresh stocks that have data about once a week
+RETRY_DAYS = 1         # retry stocks whose last attempt failed (e.g. Yahoo rate limit) next day
+PAUSE_S = 0.6          # pause per stock per worker, to stay under Yahoo's rate limit
+STOP_AFTER_FAILS = 40  # consecutive failures => Yahoo is rate-limiting; stop, continue next run
 
 # ------------------------------------------------------------ screen rules
 # The "multibagger pass" needs EVERY rule below. Edit to taste.
@@ -178,6 +181,7 @@ def evaluate(m: dict) -> dict:
 def fetch_one(ticker: str) -> dict | None:
     import yfinance as yf
 
+    time.sleep(PAUSE_S)
     for attempt in range(2):
         try:
             t = yf.Ticker(ticker)
@@ -204,7 +208,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--max", type=int, default=int(os.environ.get("FUND_MAX", "700")),
                     help="max stocks to refresh this run (stalest first)")
-    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--workers", type=int, default=2)
     args = ap.parse_args()
 
     if not os.path.exists(UNIVERSE_FILE):
@@ -218,32 +222,57 @@ def main() -> None:
             cache = json.load(f)
 
     today = dt.date.today()
-    def age(t):
-        d = cache.get(t, {}).get("fetched")
-        return (today - dt.date.fromisoformat(d)).days if d else 10**6
-    todo = sorted((t for t in universe if age(t) >= STALE_DAYS), key=age, reverse=True)[:args.max]
-    print(f"Fundamentals: {len(todo)} to refresh ({len(cache)} cached, universe {len(universe)})")
 
-    done = 0
+    def has_data(t):
+        return "checks" in cache.get(t, {})
+
+    def age(t):
+        e = cache.get(t, {})
+        d = e.get("fetched") if has_data(t) else e.get("failed")   # no-data entries: last failed try
+        return (today - dt.date.fromisoformat(d)).days if d else 10**6
+
+    def due(t):
+        return age(t) >= (STALE_DAYS if has_data(t) else RETRY_DAYS)
+
+    # stocks with no data first, then the stalest
+    todo = sorted((t for t in universe if due(t)), key=lambda t: (has_data(t), -age(t)))[:args.max]
+    print(f"Fundamentals: {len(todo)} to refresh "
+          f"({sum(map(has_data, universe))} of {len(universe)} have data)")
+
+    done = ok = streak = 0
+    stopped = False
     with ThreadPoolExecutor(args.workers) as ex:
         futs = {ex.submit(fetch_one, t): t for t in todo}
         for fut in as_completed(futs):
             t = futs[fut]
-            res = fut.result()
+            res = None if stopped else fut.result()
+            if stopped:
+                continue
             if res:
                 cache[t] = res
-            else:  # remember the attempt so we don't retry it every run
-                cache.setdefault(t, {})["fetched"] = today.isoformat()
+                ok += 1
+                streak = 0
+            else:  # retry tomorrow; keep any older good data
+                cache.setdefault(t, {})["failed"] = today.isoformat()
+                streak += 1
+                if streak >= STOP_AFTER_FAILS:
+                    print(f"  {streak} failures in a row - Yahoo is probably rate-limiting. "
+                          f"Stopping; the rest will be fetched on the next run.")
+                    stopped = True
+                    for f_ in futs:
+                        f_.cancel()
+                    continue
             done += 1
             if done % 100 == 0:
-                print(f"  {done}/{len(todo)}")
+                print(f"  {done}/{len(todo)} ({ok} ok)")
                 with open(FUND_FILE, "w") as f:
                     json.dump(cache, f)
     os.makedirs(CACHE_DIR, exist_ok=True)
     with open(FUND_FILE, "w") as f:
         json.dump(cache, f)
     passed = sum(1 for v in cache.values() if v.get("pass"))
-    print(f"Done. {passed} stocks pass the multibagger screen.")
+    print(f"Done. {ok} fetched this run; {sum(map(has_data, universe))} of {len(universe)} stocks "
+          f"have fundamentals; {passed} pass the multibagger screen.")
 
 
 if __name__ == "__main__":

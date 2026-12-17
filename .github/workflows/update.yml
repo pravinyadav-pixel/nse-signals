@@ -6,14 +6,15 @@ on:
     - cron: "45 3 * * 1-5"         # market open (09:15 IST)            -> live
     - cron: "*/15 4-9 * * 1-5"     # every 15 min in market hours        -> live
     - cron: "15 11 * * 1-5"        # 16:45 IST after close               -> eod (+ fundamentals)
+    - cron: "30 14 * * *"          # 20:00 IST daily                     -> eod (fundamentals catch-up)
     - cron: "30 1 * * 6"           # Saturday 07:00 IST                  -> full re-download
   workflow_dispatch:
     inputs:
       mode:
-        description: "auto / full / eod / live  (first run: full)"
-        default: full
+        description: "eod (normal) / full (re-download everything) / live / auto"
+        default: eod
         type: choice
-        options: [full, eod, live, auto]
+        options: [eod, full, live, auto]
 
 permissions:
   contents: read
@@ -58,7 +59,7 @@ jobs:
         run: |
           MODE="${{ inputs.mode || 'auto' }}"
           case "${{ github.event.schedule }}" in
-            "15 11 * * 1-5") MODE=eod ;;
+            "15 11 * * 1-5"|"30 14 * * *") MODE=eod ;;
             "30 1 * * 6")    MODE=full ;;
           esac
           if [ ! -f cache/stats.json ]; then MODE=full; fi
@@ -71,7 +72,7 @@ jobs:
       - name: Fundamentals (results, debt, ROE)
         if: env.MODE != 'live'
         run: |
-          if [ "$MODE" = "full" ] && [ ! -f cache/fundamentals.json ]; then FUND_MAX=5000; fi
+          if [ ! -f cache/fundamentals.json ]; then FUND_MAX=5000; fi
           python scanner/fundamentals.py --max "$FUND_MAX"
           python scanner/scan.py --mode rescore   # re-score with fresh fundamentals (no download)
 
