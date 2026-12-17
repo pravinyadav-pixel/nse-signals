@@ -81,7 +81,7 @@ button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--lin
 <header>
   <div>
     <h1>NSE Multibagger + Buy-Signal Dashboard</h1>
-    <div class="sub">Saare NSE stocks · fundamentals (growth, debt, ROE) + 15 saal ka technical backtest</div>
+    <div class="sub">All NSE stocks · fundamentals (growth, debt, ROE) + 15-year technical backtest</div>
   </div>
   <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
     <span id="mkt" class="pill closed"><span class="dot"></span><span>—</span></span>
@@ -90,7 +90,7 @@ button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--lin
   </div>
 </header>
 <main>
-  <div class="warn">⚠️ Sirf educational/research tool. Yeh investment advice nahi hai. Signals pichle data ke patterns par based hain aur future returns ki guarantee nahi dete. Trade karne se pehle apni research karein ya SEBI-registered advisor se baat karein.</div>
+  <div class="warn">⚠️ Educational/research tool only — not investment advice. Signals are based on historical patterns and do not guarantee future returns. Do your own research or consult a SEBI-registered advisor before trading.</div>
   <div id="error" class="err hidden"></div>
 
   <div class="kpis">
@@ -103,38 +103,38 @@ button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--lin
 
   <div class="tabs">
     <button class="tab on" data-tab="signals">Signals</button>
-    <button class="tab" data-tab="patterns">Pattern leaderboard (15 saal)</button>
-    <button class="tab" data-tab="how">Kaise kaam karta hai</button>
+    <button class="tab" data-tab="patterns">Pattern leaderboard (15 years)</button>
+    <button class="tab" data-tab="how">How it works</button>
   </div>
 
   <section id="tab-signals">
     <div class="filters">
-      <input type="search" id="q" placeholder="Stock / company search…">
+      <input type="search" id="q" placeholder="Search stock / company…">
       <select id="f-label">
         <option value="pick">⭐ Multibagger picks (fundamentals pass + Buy)</option>
-        <option value="fpass">Fundamentals pass (koi bhi chart)</option>
+        <option value="fpass">Fundamentals pass (any chart)</option>
         <option value="buy">Technical: Strong Buy + Buy</option>
-        <option value="sig">Technical: koi bhi signal</option>
-        <option value="all">Sab stocks</option>
+        <option value="sig">Technical: any signal</option>
+        <option value="all">All stocks</option>
       </select>
       <select id="f-cap">
-        <option value="">Sab market caps</option>
+        <option value="">All market caps</option>
         <option value="0-5000">Small cap (&lt; ₹5,000 Cr)</option>
         <option value="5000-20000">Mid cap (₹5,000–20,000 Cr)</option>
         <option value="20000-1e12">Large cap (&gt; ₹20,000 Cr)</option>
         <option value="500-20000">Multibagger zone (₹500–20,000 Cr)</option>
       </select>
-      <select id="f-liq" title="20-din ka average daily traded value">
-        <option value="0">Koi bhi liquidity</option>
-        <option value="1" selected>Liquidity ≥ ₹1 Cr/din</option>
-        <option value="10">≥ ₹10 Cr/din</option>
-        <option value="50">≥ ₹50 Cr/din</option>
+      <select id="f-liq" title="20-day average daily traded value">
+        <option value="0">Any liquidity</option>
+        <option value="1" selected>Liquidity ≥ ₹1 Cr/day</option>
+        <option value="10">≥ ₹10 Cr/day</option>
+        <option value="50">≥ ₹50 Cr/day</option>
       </select>
       <select id="f-cat">
-        <option value="">Sab pattern types</option>
+        <option value="">All pattern types</option>
         <option>Candlestick</option><option>Price Action</option><option>Chart Pattern</option>
       </select>
-      <label class="chk"><input type="checkbox" id="f-up"> Sirf 200-SMA ke upar</label>
+      <label class="chk"><input type="checkbox" id="f-up"> Only above 200-SMA</label>
     </div>
     <div class="wrap">
       <table id="tbl">
@@ -170,14 +170,14 @@ button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--lin
       <div class="grid2">
         <div class="card">
           <div class="filters" style="margin-bottom:6px">
-            <span class="sub">Chart par markers:</span>
+            <span class="sub">Chart markers:</span>
             <select id="mk">
-              <option value="active">Abhi active patterns</option>
+              <option value="active">Currently active patterns</option>
               <option value="Chart Pattern">Chart patterns</option>
               <option value="Price Action">Price action</option>
               <option value="Candlestick">Candlestick</option>
-              <option value="all">Sab</option>
-              <option value="none">Koi nahi</option>
+              <option value="all">All</option>
+              <option value="none">None</option>
             </select>
             <span class="sub"><span style="color:#f0b429">━</span> 50-SMA &nbsp; <span style="color:#a371f7">━</span> 200-SMA</span>
           </div>
@@ -186,13 +186,13 @@ button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--lin
         <div class="card">
           <h3>Fundamentals checklist <span id="f-meta" class="muted" style="font-weight:400"></span></h3>
           <div id="fcheck"></div>
-          <h3 style="margin-top:16px">Is stock par har pattern ka 15-saal backtest</h3>
+          <h3 style="margin-top:16px">15-year backtest of every pattern on this stock</h3>
           <div class="wrap" style="max-height:300px;border:0">
             <table id="stbl"><thead><tr>
-              <th>Pattern</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Avg R</th><th class="num" title="Sab stocks ka combined win %">All win %</th>
+              <th>Pattern</th><th class="num">Trades</th><th class="num">Win %</th><th class="num">Avg R</th><th class="num" title="Combined win % across all stocks">All win %</th>
             </tr></thead><tbody></tbody></table>
           </div>
-          <div class="note">R = risk ka multiple. Trade: agle din open par entry, stop 1.5×ATR, target 3×ATR (2R), warna 20 din baad exit. Avg R &gt; 0 matlab pattern ne historically paise banaye.</div>
+          <div class="note">R = multiple of risk. Trade: entry at next day's open, stop 1.5×ATR, target 3×ATR (2R), otherwise exit after 20 days. Avg R &gt; 0 means the pattern made money historically.</div>
         </div>
       </div>
     </div>
@@ -201,23 +201,23 @@ button.btn{background:var(--panel2);color:var(--text);border:1px solid var(--lin
   <section id="tab-patterns" class="hidden">
     <div class="wrap">
       <table id="ptbl"><thead><tr>
-        <th>Pattern</th><th>Type</th><th class="num">Trades (sab stocks)</th><th class="num">Win %</th><th class="num">Avg R</th><th>Edge</th><th>Kya dekhta hai</th>
+        <th>Pattern</th><th>Type</th><th class="num">Trades (all stocks)</th><th class="num">Win %</th><th class="num">Avg R</th><th>Edge</th><th>What it looks for</th>
       </tr></thead><tbody></tbody></table>
     </div>
-    <p class="note">Yeh table sab scanned stocks ke 15 saal ke combined backtest results dikhata hai. 2R target aur 1R stop par break-even win rate lagbhag 33% hai, isliye win% ke saath avg R bhi dekhein.</p>
+    <p class="note">Combined 15-year backtest results across all scanned stocks. With a 2R target and 1R stop, break-even win rate is about 33%, so look at avg R as well as win %.</p>
   </section>
 
   <section id="tab-how" class="hidden">
     <div class="card" style="max-width:900px">
-      <h3>Signal kaise banta hai</h3>
+      <h3>How a signal is built</h3>
       <ol style="margin:0;padding-left:20px;line-height:1.7">
-        <li><b>Data:</b> Har stock ka ~15 saal ka daily OHLCV Yahoo Finance se. Market hours mein GitHub Actions har ~15 minute mein dobara chalta hai, to aaj ki candle bhi shamil hoti hai (<span style="color:#e3b341">provisional</span> jab tak 3:30 PM par candle close na ho).</li>
-        <li><b>Detection:</b> 9 candlestick patterns, 5 price-action setups aur 4 chart patterns. Swing highs/lows tabhi gine jaate hain jab 5 candles baad confirm ho jaayein, isliye backtest mein future data ka use nahi hota.</li>
-        <li><b>Backtest:</b> Har pattern jab bhi pichle 15 saal mein us stock par bana, ek trade simulate hoti hai (agle din open par entry, 1.5×ATR stop, 3×ATR target, max 20 din).</li>
-        <li><b>Score (0–100):</b> Pichle 3 sessions mein active best pattern ki historical quality (win% aur avg R) + doosre patterns ka confluence + trend (200-SMA, 50/200 cross) + volume. Kam trades wale stock-stats ko sab stocks ke stats se blend kiya jaata hai.</li>
-        <li><b>Labels:</b> STRONG BUY ≥ 78 (best pattern quality ≥ 65), BUY ≥ 62 (quality ≥ 55), baaki WATCH.</li>
-        <li><b>Fundamentals:</b> latest quarterly results Yahoo Finance se (har stock har ~hafte refresh). <span id="frules"></span></li>
-        <li><b>⭐ Multibagger pick</b> = saari zaroori fundamental shartein pass <i>aur</i> technical signal BUY ya STRONG BUY.</li>
+        <li><b>Data:</b> ~15 years of daily OHLCV for every stock from Yahoo Finance. During market hours GitHub Actions re-runs about every 15 minutes, so today's candle is included (<span style="color:#e3b341">provisional</span> until it closes at 3:30 PM).</li>
+        <li><b>Detection:</b> 9 candlestick patterns, 5 price-action setups and 4 chart patterns. Swing highs/lows count only once confirmed 5 candles later, so the backtest never uses future data.</li>
+        <li><b>Backtest:</b> Every time a pattern appeared on that stock in the last 15 years, a trade is simulated (entry at next day's open, 1.5×ATR stop, 3×ATR target, max 20 days).</li>
+        <li><b>Score (0–100):</b> Historical quality (win % and avg R) of the best pattern active in the last 3 sessions + confluence of other patterns + trend (200-SMA, 50/200 cross) + volume. Stock stats with few trades are blended with all-stock stats.</li>
+        <li><b>Labels:</b> STRONG BUY ≥ 78 (best pattern quality ≥ 65), BUY ≥ 62 (quality ≥ 55), otherwise WATCH.</li>
+        <li><b>Fundamentals:</b> latest quarterly results from Yahoo Finance (each stock refreshed about weekly). <span id="frules"></span></li>
+        <li><b>⭐ Multibagger pick</b> = passes every required fundamental rule <i>and</i> has a technical BUY or STRONG BUY signal.</li>
       </ol>
       <p class="note">Settings: <span id="settings" class="mono"></span></p>
     </div>
@@ -242,7 +242,7 @@ async function load() {
     if (selected) openStock(selected, true);
   } catch (e) {
     $("#error").classList.remove("hidden");
-    $("#error").textContent = "signals.json nahi mila (" + e.message + "). GitHub Actions workflow ek baar chalaiye (Actions → Update signals → Run workflow).";
+    $("#error").textContent = "signals.json not found (" + e.message + "). Run the GitHub Actions workflow once (Actions → Update signals → Run workflow).";
   }
 }
 
@@ -257,7 +257,7 @@ function render() {
   $("#k-fpass").textContent = st.filter(s => s.fund && s.fund.pass).length;
   $("#k-strong").textContent = st.filter(s => s.label === "STRONG BUY").length;
   $("#k-buy").textContent = st.filter(s => s.label === "BUY").length;
-  $("#frules").textContent = "Zaroori: " + d.fund_rules.filter(r => r.required).map(r => r.label).join(", ") + ". Bonus: " + d.fund_rules.filter(r => !r.required).map(r => r.label).join(", ") + `. Abhi ${d.fund_coverage} stocks ka data hai.`;
+  $("#frules").textContent = "Required: " + d.fund_rules.filter(r => r.required).map(r => r.label).join(", ") + ". Bonus: " + d.fund_rules.filter(r => !r.required).map(r => r.label).join(", ") + `. Fundamentals available for ${d.fund_coverage} stocks.`;
   const s = d.settings;
   $("#settings").textContent = `years=${s.years}, horizon=${s.horizon}d, stop=${s.stop_atr}×ATR, target=${s.target_atr}×ATR, active window=${s.active_bars} sessions, min trades=${s.min_samples}` + ` · mode=${d.mode}, backtest date=${d.stats_date}` + (d.failed_count ? ` · no data: ${d.failed_count}` : "");
   renderTable(); renderPatterns();
@@ -297,10 +297,10 @@ function filtered() {
 function renderTable() {
   const all = filtered(), rows = all.slice(0, LIMIT);
   const tb = $("#tbl tbody");
-  $("#more").innerHTML = `<span class="sub">${all.length.toLocaleString("en-IN")} stocks match · ${rows.length} dikh rahe hain</span>` +
-    (all.length > rows.length ? ' <button class="btn" id="morebtn">Aur 200 dikhayein</button>' : "");
+  $("#more").innerHTML = `<span class="sub">${all.length.toLocaleString("en-IN")} stocks match · showing ${rows.length}</span>` +
+    (all.length > rows.length ? ' <button class="btn" id="morebtn">Show 200 more</button>' : "");
   if ($("#morebtn")) $("#morebtn").onclick = () => { LIMIT += 200; renderTable(); };
-  if (!rows.length) { tb.innerHTML = `<tr><td colspan="15" class="muted" style="padding:20px">Is filter mein koi stock nahi. Upar "Sab stocks" ya doosra filter chun kar dekhein. (Fundamentals ka data pehle hafte dheere-dheere bharta hai.)</td></tr>`; return; }
+  if (!rows.length) { tb.innerHTML = `<tr><td colspan="15" class="muted" style="padding:20px">No stocks match this filter. Try "All stocks" or another filter above. (Fundamentals data fills in gradually during the first week.)</td></tr>`; return; }
   const pct = x => x == null ? '<span class="muted">–</span>' : `<span class="${x >= 20 ? "up" : x < 0 ? "down" : ""}">${x > 0 ? "+" : ""}${fmt(x, 0)}%</span>`;
   tb.innerHTML = rows.map(s => {
     const f = s.fund || {};
@@ -308,12 +308,12 @@ function renderTable() {
     const chips = s.active.map(a => `<span class="chip" title="${esc(a.category)} · ${a.date} · ${a.n} trades (${a.source})">${esc(a.name)}<i>${fmt(a.win,0)}% · ${a.avgR > 0 ? "+" : ""}${fmt(a.avgR)}R</i></span>`).join("") || '<span class="muted">—</span>';
     const tcls = s.trend === "Uptrend" ? "up" : s.trend === "Downtrend" ? "down" : "muted";
     return `<tr data-s="${esc(s.symbol)}" class="${selected === s.symbol ? "sel" : ""}">
-      <td><b>${s.pick ? "⭐ " : ""}${esc(s.symbol)}</b>${s.provisional ? '<span class="prov" title="Aaj ki candle abhi bani nahi hai">● live</span>' : ""}<span class="sname" title="${esc(s.name || "")}">${esc(s.name || "")}</span></td>
+      <td><b>${s.pick ? "⭐ " : ""}${esc(s.symbol)}</b>${s.provisional ? '<span class="prov" title="Today&#39;s candle has not closed yet">● live</span>' : ""}<span class="sname" title="${esc(s.name || "")}">${esc(s.name || "")}</span></td>
       <td class="num">${fmt(s.close)}</td>
       <td class="num ${s.chg >= 0 ? "up" : "down"}">${s.chg >= 0 ? "+" : ""}${fmt(s.chg)}%</td>
-      <td>${s.fund ? `<span class="fb ${f.pass ? "pass" : "fail"}" title="${f.pass ? "Saari zaroori shartein pass" : "Kuch shartein fail"}">${f.score}</span>` : '<span class="muted" title="Data abhi nahi aaya">–</span>'}</td>
+      <td>${s.fund ? `<span class="fb ${f.pass ? "pass" : "fail"}" title="${f.pass ? "Passes every required rule" : "Some rules fail"}">${f.score}</span>` : '<span class="muted" title="No data yet">–</span>'}</td>
       <td class="num">${pct(f.sales_yoy)}</td>
-      <td class="num">${f.turnaround ? '<span class="up" title="Loss se profit">Turnaround</span>' : pct(f.profit_yoy)}</td>
+      <td class="num">${f.turnaround ? '<span class="up" title="Loss to profit">Turnaround</span>' : pct(f.profit_yoy)}</td>
       <td class="num ${f.de != null && f.de < 0.5 ? "up" : f.de != null ? "down" : ""}">${f.de == null ? "–" : fmt(f.de)}</td>
       <td class="num ${f.roe >= 15 ? "up" : ""}">${f.roe == null ? "–" : fmt(f.roe, 0) + "%"}</td>
       <td class="num">${f.mcap_cr == null ? "–" : Number(f.mcap_cr).toLocaleString("en-IN")}</td>
@@ -346,7 +346,7 @@ async function openStock(sym, keepScroll) {
   $("#d-sym").textContent = s.symbol;
   $("#d-price").innerHTML = `₹${fmt(s.close)} <span class="${s.chg >= 0 ? "up" : "down"}">${s.chg >= 0 ? "+" : ""}${fmt(s.chg)}%</span>`;
   $("#d-badge").innerHTML = `<span class="badge ${labelClass(s.label)}">${s.label === "NONE" ? "No signal" : s.label + " · " + s.score}</span>`;
-  $("#d-meta").textContent = `${s.name || ""} · ${s.trend} · RSI ${fmt(s.rsi, 0)} · Vol ${fmt(s.volx, 1)}× · ₹${fmt(s.turnover, 1)} Cr/din · ${s.years} yrs data · last candle ${s.date}${s.provisional ? " (live, abhi close nahi hui)" : ""}`;
+  $("#d-meta").textContent = `${s.name || ""} · ${s.trend} · RSI ${fmt(s.rsi, 0)} · Vol ${fmt(s.volx, 1)}× · ₹${fmt(s.turnover, 1)} Cr/din · ${s.years} yrs data · last candle ${s.date}${s.provisional ? " (live, not closed yet)" : ""}`;
   renderFund(s);
   try {
     const r = await fetch(`data/charts/${encodeURIComponent(sym)}.json?t=${Date.now()}`, {cache: "no-store"});
@@ -365,13 +365,13 @@ async function openStock(sym, keepScroll) {
 
 function renderFund(s) {
   const f = s.fund;
-  if (!f) { $("#f-meta").textContent = ""; $("#fcheck").innerHTML = '<p class="muted">Is stock ka fundamental data abhi nahi aaya (har run mein kuch sau stocks refresh hote hain).</p>'; return; }
+  if (!f) { $("#f-meta").textContent = ""; $("#fcheck").innerHTML = '<p class="muted">No fundamentals for this stock yet (a few hundred stocks are refreshed each run).</p>'; return; }
   $("#f-meta").textContent = `· ${f.quarter || ""} results · ${f.basis === "annual" ? "YoY annual basis" : "YoY quarter basis"} · score ${f.score}/100`;
   const show = {sales_yoy: f.sales_yoy != null ? fmt(f.sales_yoy, 1) + "%" : null, profit_yoy: f.turnaround ? "Turnaround" : f.profit_yoy != null ? fmt(f.profit_yoy, 1) + "%" : null,
     sales_qoq: f.sales_qoq != null ? fmt(f.sales_qoq, 1) + "%" : null, profit_qoq: f.profit_qoq != null ? fmt(f.profit_qoq, 1) + "%" : null,
     de: f.de != null ? fmt(f.de) : null, roe: f.roe != null ? fmt(f.roe, 1) + "%" : null, roce: f.roce != null ? fmt(f.roce, 1) + "%" : null,
     ocf: f.ocf != null ? "₹" + fmt(f.ocf, 0) + " Cr" : null, peg: f.peg != null ? fmt(f.peg) + (f.pe ? ` (PE ${fmt(f.pe, 0)})` : "") : null, margin: null};
-  $("#fcheck").innerHTML = (f.pass ? '<div class="badge b-STRONG" style="margin-bottom:6px">Saari zaroori shartein pass</div>' : "") + DATA.fund_rules.map(r => {
+  $("#fcheck").innerHTML = (f.pass ? '<div class="badge b-STRONG" style="margin-bottom:6px">Passes every required rule</div>' : "") + DATA.fund_rules.map(r => {
     const ok = f.checks[r.key], v = show[r.key];
     const icon = v == null && r.key !== "margin" ? '<span class="na">? no data</span>' : ok ? '<span class="ok">✓ pass</span>' : '<span class="no">✗ fail</span>';
     return `<div class="ck"><span>${esc(r.label)}${r.required ? "" : ' <span class="muted">(bonus)</span>'}</span><span>${v != null ? `<span class="mono">${v}</span> &nbsp;` : ""}${icon}</span></div>`;

@@ -1,60 +1,51 @@
 # NSE Multibagger + Buy-Signal Dashboard
 
-GitHub Pages par chalne wala dashboard. Yeh **NSE par listed har equity** (EQ/BE series, ~2,000+ stocks) ko do tarah se check karta hai:
+A dashboard hosted on GitHub Pages that checks **every equity listed on NSE** (EQ/BE series, ~2,000+ stocks) in two ways:
 
-**1. Fundamentals (multibagger screen)** – latest quarterly/annual results (Yahoo Finance) se:
+**1. Fundamentals (multibagger screen)**, from the latest quarterly/annual results (Yahoo Finance):
 
-| Zaroori shart (sab pass honi chahiye) | Bonus (score badhati hain) |
+| Required (all must pass) | Bonus (adds to the score) |
 |---|---|
 | Sales growth YoY ≥ 20% | ROCE ≥ 15% |
-| Profit growth YoY ≥ 20% | Operating cash flow positive |
+| Profit growth YoY ≥ 20% | Positive operating cash flow |
 | Sales growth QoQ > 0 | PEG < 1.5 |
-| Profit growth QoQ > 0 | Net margin YoY improve hua |
+| Profit growth QoQ > 0 | Net margin improving YoY |
 | Debt / Equity < 0.5 | |
 | ROE ≥ 15% | |
 
-**2. Technical (15 saal ka data)** – 9 candlestick patterns, 5 price-action setups, 4 chart patterns. Har pattern ka us stock ki apni 15-saal history par backtest hota hai, aur BUY / STRONG BUY label sirf tab milta hai jab pattern ne pehle sach mein kaam kiya ho.
+**2. Technicals (15 years of data)**: 9 candlestick patterns, 5 price-action setups and 4 chart patterns. Every pattern is backtested on that stock's own 15-year history. A stock gets a BUY / STRONG BUY label only when its pattern has actually worked before.
 
-**⭐ Multibagger pick** = saari zaroori fundamental shartein pass **aur** technical BUY/STRONG BUY. Dashboard default mein yahi list dikhata hai. Filters: market cap (small/mid/large, "multibagger zone" ₹500–20,000 Cr), liquidity, pattern type, 200-SMA.
+**⭐ Multibagger pick** = passes every required fundamental rule **and** has a technical BUY/STRONG BUY. The dashboard shows this list by default. You can also filter by market cap (small/mid/large, or the ₹500–20,000 Cr "multibagger zone"), liquidity, pattern type and 200-SMA.
 
-> ⚠️ Educational/research tool, investment advice nahi. Backtest aur screens future returns ki guarantee nahi dete.
+> ⚠️ Educational/research tool, not investment advice. Backtests and screens do not guarantee future returns.
 
 ---
 
-## Setup (≈10 minute + pehla run)
+## Setup
 
-1. GitHub par **public** repo banayein, jaise `nse-signals`. Free plan par Pages aur unlimited Actions minutes public repos ko hi milte hain.
-2. Files push karein:
-   ```bash
-   cd nse-signals
-   git init && git add . && git commit -m "NSE multibagger dashboard"
-   git branch -M main
-   git remote add origin https://github.com/<username>/nse-signals.git
-   git push -u origin main
-   ```
-3. **Settings → Pages → Source: GitHub Actions** chunein.
-4. **Actions** tab → workflows enable karein → **Update signals → Run workflow** (mode: `full`).
-   Pehla run lamba hai: 2,000+ stocks ka 15 saal ka data aur sabke fundamentals aate hain. Isme **~30–90 minute** lag sakte hain.
-5. Dashboard: `https://<username>.github.io/nse-signals/`
+1. **Settings → Pages → Source: GitHub Actions**
+2. **Actions → Update signals → Run workflow** (mode: `full`).
+   The first run downloads 15 years of data and the fundamentals for 2,000+ stocks, so it can take **~30–90 minutes**.
+3. Dashboard: `https://<username>.github.io/nse-signals/`
 
-## Yeh apne aap kaise chalta hai
+## Automatic schedule
 
-| Kab (IST) | Mode | Kya hota hai |
+| When (IST) | Mode | What happens |
 |---|---|---|
-| Mon–Fri 09:15, phir har 15 min 15:30 tak | `live` | Sirf pichle 5 din ka data aata hai, aaj ki candle par patterns dobara check hote hain. Purana 15-saal ka backtest cache se reuse hota hai. |
-| Mon–Fri 16:45 | `eod` | Din ki final candle, poora backtest dobara, aur ~700 stocks ke fundamentals refresh (sabse purane pehle). Har stock ~har hafte refresh hota hai. |
-| Saturday 07:00 | `full` | 15 saal ka data dobara download hota hai, taaki split/bonus adjustments sahi rahein. |
+| Mon–Fri from 09:15, then every 15 min until 15:30 | `live` | Downloads only the last 5 days and re-checks patterns on today's candle. The 15-year backtest is reused from the cache. |
+| Mon–Fri 16:45 | `eod` | Adds the day's final candle, re-runs the full backtest, and refreshes fundamentals for ~700 stocks (oldest first). Each stock is refreshed about once a week. |
+| Saturday 07:00 | `full` | Re-downloads all 15 years of data so that split/bonus adjustments stay correct. |
 
-Data GitHub Actions cache mein rehta hai (`cache/` folder; git mein commit nahi hota). Dashboard browser mein har 5 min refresh hota hai.
+The data is kept in the GitHub Actions cache (the `cache/` folder) and is not committed to git. The dashboard refreshes itself in the browser every 5 minutes.
 
 ## Customise
 
-- **Shartein badlein:** `scanner/fundamentals.py` mein `RULES` (zaroori) aur `BONUS`.
-- **Sirf apni list scan karein:** workflow mein `UNIVERSE: file` karein aur `scanner/symbols.txt` edit karein.
-- **Yahoo rate-limit kare to:** workflow mein `LIVE_MIN_TURNOVER_CR: "1"` (ya `"5"`) karein. Live refresh sirf utne traded value wale stocks ka hoga; baaki ka data EOD par update hota rahega.
-- **Technical rules:** `scanner/scan.py` ke top par settings, aur `score_stock`.
+- **Change the rules:** edit `RULES` (required) and `BONUS` in `scanner/fundamentals.py`.
+- **Scan only your own list:** set `UNIVERSE: file` in the workflow and edit `scanner/symbols.txt`.
+- **If Yahoo starts rate-limiting:** set `LIVE_MIN_TURNOVER_CR: "1"` (or `"5"`) in the workflow. Live refresh then covers only stocks with at least that much daily traded value. The other stocks still update at end of day.
+- **Technical rules:** the settings at the top of `scanner/scan.py`, and `score_stock`.
 
-## Local run
+## Run locally
 
 ```bash
 pip install -r requirements.txt
@@ -64,10 +55,10 @@ python scanner/scan.py --mode rescore
 cd docs && python -m http.server 8000                # http://localhost:8000
 ```
 
-## Limits (zaroor padhein)
+## Limits (please read)
 
-- **"Live" ~15 min ka hai, tick-by-tick nahi.** GitHub ke scheduled runs busy time mein 5–20 min late ho sakte hain, aur Yahoo ka NSE data bhi kuch minute peeche ho sakta hai. Asli real-time ke liye broker API (Zerodha Kite, Upstox, Angel One, Dhan) aur 24×7 chalne wala server chahiye.
-- **Fundamentals Yahoo Finance se:** chhoti companies ke liye data kabhi missing ya galat ho sakta hai. Kai stocks ke liye Yahoo sirf 4 quarter deta hai; tab YoY annual basis par calculate hota hai (checklist mein likha aata hai). Buy karne se pehle annual report ya NSE filings se numbers verify karein.
-- **Shamil nahi:** promoter holding aur pledge (Yahoo par bharosemand data nahi), aur brokerage/slippage/tax (backtest mein).
-- Pehle hafte fundamentals ka data dheere-dheere bharta hai. Har EOD run ~700 stocks refresh karta hai; `full` mode ka pehla run sab try karta hai.
-- Agar repo mein 60 din tak koi commit na ho, to GitHub scheduled workflows band kar deta hai. Kabhi-kabhi ek chhota commit kar dein.
+- **"Live" means about every 15 minutes, not tick-by-tick.** GitHub's scheduled runs can start 5–20 minutes late when GitHub is busy, and Yahoo's NSE data can lag by a few minutes. True real-time needs a broker API (Zerodha Kite, Upstox, Angel One, Dhan) and a server that runs 24×7.
+- **Fundamentals come from Yahoo Finance.** Data for small companies can be missing or wrong. For many stocks Yahoo gives only 4 quarters; YoY is then calculated on an annual basis, and the checklist says so. Verify the numbers against the annual report or NSE filings before you buy.
+- **Not included:** promoter holding and pledge data (Yahoo's data for Indian stocks is unreliable), and brokerage, slippage and taxes in the backtest.
+- In the first week, fundamentals data fills in gradually: each EOD run refreshes ~700 stocks, and the first `full` run attempts all of them.
+- GitHub disables scheduled workflows after 60 days with no commits to the repo. Make a small commit now and then.
