@@ -69,6 +69,10 @@ jobs:
       - name: Price history + technical scan
         run: python scanner/scan.py --mode "$MODE"
 
+      - name: NIFTY / BANKNIFTY derivatives (option chain, VIX, index patterns)
+        continue-on-error: true
+        run: python scanner/derivatives.py
+
       - name: Fundamentals (results, debt, ROE)
         if: env.MODE != 'live'
         run: |

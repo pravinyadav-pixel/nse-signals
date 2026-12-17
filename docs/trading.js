@@ -99,6 +99,10 @@
     return out;
   }
   function tradeCalc(t) {
+    if (t.pnl != null) {   // options / multi-leg trades store their P&L directly
+      const base = t.capital || t.riskAmt;
+      return {pnl: t.pnl, ret: base ? t.pnl / base * 100 : 0, R: t.riskAmt ? t.pnl / t.riskAmt : null, hold: days(t.entryDate, t.exitDate)};
+    }
     const dir = t.side === "short" ? -1 : 1;
     const pnl = (t.exit - t.entry) * t.qty * dir;
     const risk = t.stop && Math.abs(t.entry - t.stop) > 0 ? Math.abs(t.entry - t.stop) : null;
@@ -647,6 +651,7 @@
     },
     show(pg) { page = pg; if (DATA) render(pg); if (pg !== "backtest") stopPlay(); },
     openPaper,
+    addJournal(t) { S.trades.push({id: uid(), emotion: "", mistake: "", rating: 0, tags: [], ...t}); save(); renderJournal(); },
   };
   const btn = document.getElementById("d-paper");
   if (btn) btn.onclick = () => { if (cur) openPaper(cur); };

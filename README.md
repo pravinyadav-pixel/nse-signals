@@ -36,6 +36,15 @@ Swing highs/lows are only used once confirmed, and every chart pattern fires on 
 - **Journal**: every paper/replay/lab trade plus your real trades, with setup, emotion, mistake, rating and notes; stats by setup, emotion and mistake; monthly P&L; CSV export; backup/restore.
 - **Pattern library**: all 62 patterns with their 15-year results and where they are active now.
 
+**5. Derivatives (NIFTY & BANKNIFTY)** — focused on hedged option selling:
+- Live snapshot: spot, India VIX with its 1-year percentile, ATM IV vs realised volatility, expected move (±1σ), put/call ratio, max pain, trend and active index patterns (all 62 patterns run on both indices with a 15-year backtest).
+- Option chain with OI, change in OI, IV, delta, theta; click a price to add a leg. Uses the NSE option chain when NSE answers the GitHub server; otherwise prices and Greeks are modelled with Black-Scholes from India VIX (the page says which).
+- Strategy builder: Iron Condor, Iron Butterfly, hedged strangle, credit spreads, Jade Lizard, broken-wing butterfly, calendar, debit spreads, straddles/strangles and naked sales (flagged). Payoff at expiry and today, what-if sliders (days, IV), **max profit, max loss (incl. "Unlimited"), breakevens, probability of profit**, net Greeks, reward:risk.
+- 🛡 Hedge it: adds wings to uncovered short options and shows max loss before/after. Portfolio hedge calculator with index puts or a collar. Delta-neutral suggestion and an adjustment playbook.
+- Rule-based "today's hedged setups" from VIX level, IV vs realised volatility, trend/patterns and days to expiry.
+- Options paper trading with live P&L; exits go to the Journal.
+- Lot sizes: NIFTY 65, BANKNIFTY 30 (from January 2026). NIFTY weekly expiry Tuesday; NIFTY/BANKNIFTY monthly on the last Tuesday.
+
 Paper trades and the journal are stored **in your browser** (GitHub Pages has no server). Use Journal → Backup to keep a copy or move to another device.
 
 **⭐ Multibagger pick** = passes every required fundamental rule **and** has a technical BUY/STRONG BUY. The dashboard shows this list by default. You can also filter by market cap (small/mid/large, or the ₹500–20,000 Cr "multibagger zone"), liquidity, pattern type and 200-SMA.
